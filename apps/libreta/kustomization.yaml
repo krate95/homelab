@@ -12,4 +12,4 @@ images:
   - name: libreta
     # ${BASE_DOMAIN} is substituted by Flux after the build (postBuild).
     newName: registry.${BASE_DOMAIN}/krate95/savings
-    newTag: main-20261201182842-de3250a # {"$imagepolicy": "flux-system:libreta:tag"}
+    newTag: main-20261201184756-c4a0d44 # {"$imagepolicy": "flux-system:libreta:tag"}
