@@ -10,11 +10,12 @@ runner:
   fetch_interval: 2s
   envs:
     DOCKER_HOST: tcp://localhost:2375
-labels:
-  - "docker:docker://ghcr.io/catthehacker/ubuntu:act-26.04"
-  - "ubuntu-latest:docker://ghcr.io/catthehacker/ubuntu:act-latest"
-  - "ubuntu-26.04:docker://ghcr.io/catthehacker/ubuntu:act-26.04"
-  - "ubuntu-24.04:docker://ghcr.io/catthehacker/ubuntu:act-24.04"
+  labels:
+    - "docker:docker://ghcr.io/catthehacker/ubuntu:act-26.04"
+    - "ubuntu-latest:docker://ghcr.io/catthehacker/ubuntu:act-latest"
+    - "ubuntu-26.04:docker://ghcr.io/catthehacker/ubuntu:act-26.04"
+    - "ubuntu-24.04:docker://ghcr.io/catthehacker/ubuntu:act-24.04"
+
 cache:
   enabled: true
   dir: /data/cache
