@@ -9,7 +9,7 @@ metadata:
   labels:
     # Longhorn takes recurring-job labels from this PVC instead of adding it
     # to the "default" group: the cache is disposable, so no nightly backup.
-    recurring-job-source.longhorn.io: enabled
+    recurring-job.longhorn.io/source: enabled
     recurring-job-group.longhorn.io/no-backup: enabled
 spec:
   storageClassName: longhorn-rwo-retain
