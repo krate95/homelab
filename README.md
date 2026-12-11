@@ -23,6 +23,7 @@ This repository is the single source of truth for the cluster, and also a record
 - **No secrets or network details in git**: secrets are encrypted with SOPS/age. The domain, ACME email, IP ranges and NFS paths are injected at reconcile time from an encrypted `cluster-vars` Secret.
 - **Replicated storage with off-cluster backups**: Longhorn keeps 3 replicas of every volume and takes nightly backups to a NAS over NFS.
 - **Automatic TLS and DNS**: cert-manager issues a wildcard Let's Encrypt certificate via Cloudflare DNS-01, and external-dns keeps the public record in sync with a dynamic home IP.
+- **Verified kubelet TLS**: kubelets rotate CA-signed serving certificates (Talos `rotate-server-certificates`), so metrics-server runs without `--kubelet-insecure-tls`.
 - **Private by default**: every ingress, HTTP and TCP, is restricted to the LAN and the WireGuard VPN through Traefik allowlists.
 
 ## Hardware
@@ -97,6 +98,8 @@ The `*-config` layers are split out because they use CRDs installed by the Helm 
 | [cert-manager](https://cert-manager.io/) | Wildcard TLS certificate from Let's Encrypt |
 | [external-dns](https://github.com/kubernetes-sigs/external-dns) | Cloudflare DNS records managed from the cluster |
 | [Longhorn](https://longhorn.io/) | Replicated block storage with scheduled NFS backups |
+| [metrics-server](https://github.com/kubernetes-sigs/metrics-server) | Resource metrics API for `kubectl top` and HPAs; verifies kubelet TLS instead of skipping it |
+| [kubelet-serving-cert-approver](https://github.com/alex1989hu/kubelet-serving-cert-approver) | Approves kubelet serving-certificate CSRs so kubelets present CA-signed certificates |
 | [nfs-subdir-external-provisioner](https://github.com/kubernetes-sigs/nfs-subdir-external-provisioner) | Dynamic NFS volumes on the NAS |
 
 ### Applications

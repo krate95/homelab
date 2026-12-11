@@ -9,3 +9,4 @@ resources:
   - cert-manager
   - external-dns
   - kubelet-serving-cert-approver
+  - metrics-server
