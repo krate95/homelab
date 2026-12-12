@@ -8,3 +8,5 @@ resources:
   - traefik
   - cert-manager
   - external-dns
+  - kubelet-serving-cert-approver
+  - metrics-server
