@@ -76,4 +76,4 @@ spec:
       volumes:
         - name: dawarich-photon-data
           persistentVolumeClaim:
-            claimName: dawarich-photon-data
+            claimName: dawarich-photon-data-ext4
