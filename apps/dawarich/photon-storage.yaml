@@ -1,7 +1,15 @@
+# The Photon index lives on the NAS's plain ext4 export, like Forgejo, Norish,
+# Paperless and the registry. On the mergerfs export (/raid) NFS file handles
+# went stale and OpenSearch lost its index ("Stale file handle"), failing
+# every search. The folder must exist on the NAS and belong to 9011:9011, the
+# user Photon runs as (fsGroup does not chown NFS volumes).
+#
+# The PV and PVC have new names because a PV's NFS path and a PVC's volumeName
+# are immutable. The old PV is Retain, so its data on /raid stays untouched.
 apiVersion: v1
 kind: PersistentVolume
 metadata:
-  name: pv-dawarich-photon-data
+  name: pv-dawarich-photon-data-ext4
 spec:
   capacity:
     storage: 150Gi
@@ -11,16 +19,16 @@ spec:
   storageClassName: ""
   nfs:
     server: ${NFS_SERVER_IP}
-    path: ${NFS_SERVER_PATH}/photon
+    path: ${NFS_PHOTON_PATH}
 ---
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
-  name: dawarich-photon-data
+  name: dawarich-photon-data-ext4
   namespace: dawarich
 spec:
   storageClassName: ""
-  volumeName: pv-dawarich-photon-data
+  volumeName: pv-dawarich-photon-data-ext4
   volumeMode: Filesystem
   accessModes:
     - ReadWriteOnce
