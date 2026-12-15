@@ -123,7 +123,7 @@ The `*-config` layers are split out because they use CRDs installed by the Helm 
 | [Paperless-ngx](https://docs.paperless-ngx.com/) | Document manager with OCR (Spanish and English), running rootless; Postgres and the search index on Longhorn, documents and the import inbox on the NAS's ext4 export, plus a nightly `document_exporter` backup to the NAS |
 | [Docker Registry](https://distribution.github.io/distribution/) | Private container image registry, stored on the NAS over NFS |
 | [Minecraft](https://docker-minecraft-server.readthedocs.io/) (itzg) | Vanilla Java server on Longhorn, reached through a Traefik TCP entrypoint; a backup sidecar writes tarballs to the NAS every 6h |
-| External services | Traefik ingress for services that run outside the cluster (Home Assistant, Jellyfin, Immich, the NAS UIs, ...), through selector-less Services and EndpointSlices; replaces Nginx Proxy Manager |
+| External services | Traefik ingress for services that run outside the cluster (Home Assistant, Jellyfin, the NAS UIs, ...), through selector-less Services and EndpointSlices; replaces Nginx Proxy Manager |
 
 ## Design decisions
 
