@@ -141,7 +141,7 @@ All services use a real public domain with a valid wildcard certificate, but eve
 
 - **Longhorn** (`longhorn-rwo-retain`): 3 replicas, `Retain` reclaim policy, best-effort data locality. It backs up every night at 02:00 to the NAS and keeps the last 7 backups.
 - **NFS** for bulk data that doesn't need replication inside the cluster.
-- **Static NFS volumes on ext4 for app data**: the NAS pools disks with mergerfs, and NFS file handles on a FUSE filesystem don't stay valid. On the mergerfs export, git's atomic renames (`config.lock` → `config`) failed with `ESTALE`, and Photon's OpenSearch index went stale until every search failed. So Forgejo, the registry, Norish, Paperless and Photon keep their data in static PersistentVolumes on a plain ext4 export. The mergerfs export is left for backups (Longhorn and Minecraft) and the `nfs-client` dynamic provisioner.
+- **Static NFS volumes on ext4 for app data**: the NAS pools disks with mergerfs, and NFS file handles on a FUSE filesystem don't stay valid. On the mergerfs export, git's atomic renames (`config.lock` → `config`) failed with `ESTALE`, and Photon's OpenSearch index went stale until every search failed. So Forgejo, the registry, Norish, Paperless, Photon and the Minecraft backups keep their data in static PersistentVolumes on a plain ext4 export. Handles on mergerfs also break on every NAS reboot, because mergerfs restarts and forgets them, so only Longhorn's backup target stays there: it mounts the share for each backup instead of keeping it mounted. The `nfs-client` dynamic provisioner also points at mergerfs and has no volumes yet.
 
 ### Scheduling on uneven hardware
 
