@@ -52,7 +52,7 @@ spec:
         - name: immich-server
           # Same version as the Docker install for the migration. Upgrade in a
           # separate change once everything is verified.
-          image: ghcr.io/immich-app/immich-server:v3.4.1
+          image: ghcr.io/immich-app/immich-server:v3.4.2
           imagePullPolicy: IfNotPresent
           securityContext:
             allowPrivilegeEscalation: false
