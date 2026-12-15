@@ -1,0 +1,10 @@
+# The plugin reads /dev and the kubelet's device-plugin socket through
+# hostPath, which the baseline Pod Security level rejects.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: intel-gpu-plugin
+  labels:
+    pod-security.kubernetes.io/enforce: privileged
+    pod-security.kubernetes.io/audit: privileged
+    pod-security.kubernetes.io/warn: privileged

@@ -101,6 +101,7 @@ The `*-config` layers are split out because they use CRDs installed by the Helm 
 | [Longhorn](https://longhorn.io/) | Replicated block storage with scheduled NFS backups |
 | [metrics-server](https://github.com/kubernetes-sigs/metrics-server) | Resource metrics API for `kubectl top` and HPAs; verifies kubelet TLS instead of skipping it |
 | [kubelet-serving-cert-approver](https://github.com/alex1989hu/kubelet-serving-cert-approver) | Approves kubelet serving-certificate CSRs so kubelets present CA-signed certificates |
+| [Intel GPU device plugin](https://github.com/intel/intel-device-plugins-for-kubernetes) | Exposes the nodes' Intel iGPUs (loaded by the Talos `i915` extension) as `gpu.intel.com/i915`, shared by up to two containers, for hardware transcoding |
 | [nfs-subdir-external-provisioner](https://github.com/kubernetes-sigs/nfs-subdir-external-provisioner) | Dynamic NFS volumes on the NAS |
 
 ### Applications
