@@ -24,6 +24,17 @@ spec:
         kind: HelmRepository
         name: cert-manager-webhook-ionos
         namespace: flux-system
+  # The chart has no priorityClassName value. Like cert-manager itself, the
+  # solver is part of issuing certificates, so it runs as homelab-critical.
+  postRenderers:
+    - kustomize:
+        patches:
+          - target:
+              kind: Deployment
+            patch: |
+              - op: add
+                path: /spec/template/spec/priorityClassName
+                value: homelab-critical
   values:
     groupName: acme.fabmade.de
     certManager:
