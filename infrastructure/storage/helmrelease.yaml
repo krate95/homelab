@@ -8,6 +8,7 @@ spec:
   chart:
     spec:
       chart: nfs-subdir-external-provisioner
+      version: "4.0.18"
       sourceRef:
         kind: HelmRepository
         name: nfs-provisioner
@@ -31,13 +32,18 @@ spec:
                   values:
                     - low
 
+    # Dynamic volumes live on the NAS's plain ext4 export, in their own folder
+    # so they don't mix with the static PVs. On the mergerfs export every NAS
+    # reboot left the provisioner's own mount with stale NFS file handles.
     nfs:
       server: ${NFS_SERVER_IP}
-      path: ${NFS_SERVER_PATH}
+      path: ${NFS_DYNAMIC_PATH}
 
     storageClass:
       create: true
-      defaultClass: true
+      # Not the default: a PVC must pick Longhorn or NFS on purpose, so a
+      # chart's database never lands on NFS by accident.
+      defaultClass: false
       name: nfs-client
       reclaimPolicy: Retain
 
