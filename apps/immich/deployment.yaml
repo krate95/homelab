@@ -7,9 +7,7 @@ metadata:
     app: immich-server
 spec:
   revisionHistoryLimit: 3
-  # 0 until the database dump from the Docker install is restored: Immich must
-  # not start against the empty database.
-  replicas: 0
+  replicas: 1
   # The data volume is ReadWriteOnce, and two servers would run the same jobs.
   strategy:
     type: Recreate

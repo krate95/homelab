@@ -8,7 +8,6 @@ resources:
   - certificate-legacy.yaml
   - home-assistant.yaml
   - jellyfin.yaml
-  - immich.yaml
   - zimi.yaml
   - torrent.yaml
   - omv.yaml
