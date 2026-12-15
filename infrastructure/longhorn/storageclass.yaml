@@ -10,9 +10,30 @@ allowVolumeExpansion: true
 reclaimPolicy: Retain
 volumeBindingMode: Immediate
 parameters:
-  numberOfReplicas: "3"
+  numberOfReplicas: "2"
   staleReplicaTimeout: "30"
   fsType: ext4
   dataLocality: best-effort
   recurringJobSelector: '[{"name":"default", "isGroup":true}]'
   backupTargetName: "nas"
+---
+# Disposable data (caches) that is cheaper to rebuild than to replicate or
+# back up: one replica, deleted with its PVC. Longhorn puts a volume with no
+# recurring-job labels in the "default" backup group, so PVCs on this class
+# must opt out with the no-backup group label.
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata:
+  name: longhorn-scratch
+  annotations:
+    storageclass.kubernetes.io/is-default-class: "false"
+    kustomize.toolkit.fluxcd.io/force: "true"
+provisioner: driver.longhorn.io
+allowVolumeExpansion: true
+reclaimPolicy: Delete
+volumeBindingMode: Immediate
+parameters:
+  numberOfReplicas: "1"
+  staleReplicaTimeout: "30"
+  fsType: ext4
+  dataLocality: best-effort

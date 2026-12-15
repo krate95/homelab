@@ -207,7 +207,7 @@ spec:
             claimName: forgejo-runner-data-longhorn
         - name: docker-storage
           persistentVolumeClaim:
-            claimName: forgejo-runner-docker-cache-longhorn
+            claimName: forgejo-runner-docker-cache
         - name: config
           configMap:
             name: forgejo-runner-config

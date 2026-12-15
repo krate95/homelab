@@ -21,7 +21,7 @@ This repository is the single source of truth for the cluster, and also a record
 - **Immutable OS**: Talos on three bare-metal nodes. No SSH and no package manager; the nodes are configured only through the Talos API.
 - **GitOps end to end**: Flux reconciles the cluster from `main`, and Kustomizations are ordered with `dependsOn` so CRDs exist before the resources that use them.
 - **No secrets or network details in git**: secrets are encrypted with SOPS/age. The domain, ACME email, IP ranges and NFS paths are injected at reconcile time from an encrypted `cluster-vars` Secret.
-- **Replicated storage with off-cluster backups**: Longhorn keeps 3 replicas of every volume and takes nightly backups to a NAS over NFS.
+- **Replicated storage with off-cluster backups**: Longhorn keeps 2 replicas of every volume on different nodes and takes nightly backups to a NAS over NFS.
 - **Automatic TLS and DNS**: cert-manager issues a wildcard Let's Encrypt certificate via Cloudflare DNS-01, and external-dns keeps the public record in sync with a dynamic home IP.
 - **Verified kubelet TLS**: kubelets rotate CA-signed serving certificates (Talos `rotate-server-certificates`), so metrics-server runs without `--kubelet-insecure-tls`.
 - **Validated before it merges**: every pull request and push to `main` renders each path Flux reconciles, with the same variable substitution, and checks it against the Kubernetes and CRD schemas.
@@ -54,7 +54,7 @@ flowchart TB
         ingress["MetalLB + Traefik<br/>LAN/VPN allowlist"]
         dns["cert-manager + external-dns"]
         apps["Apps<br/>Forgejo, n8n, Miniflux, AdGuard, ..."]
-        lh[("Longhorn<br/>3 replicas")]
+        lh[("Longhorn<br/>2 replicas")]
         flux -- "reconcile" --> apps
         ingress --> apps
         apps --> lh
@@ -142,10 +142,11 @@ All services use a real public domain with a valid wildcard certificate, but eve
 
 ### Storage tiers
 
-- **Longhorn** (`longhorn-rwo-retain`): 3 replicas, `Retain` reclaim policy, best-effort data locality. It backs up every night at 02:00 to the NAS and keeps the last 7 backups.
+- **Longhorn** (`longhorn-rwo-retain`): 2 replicas on different nodes, `Retain` reclaim policy, best-effort data locality. It backs up every night at 02:00 to the NAS and keeps the last 7 backups. It used to keep 3 replicas, but on three nodes that put a replica of every volume on the thin client, and Longhorn only acknowledges a write once every replica has it, so every database write waited for the slowest node. Two replicas still survive a node failure. If two nodes fail at once, the nightly backup bounds the loss to a day.
+- **Longhorn scratch** (`longhorn-scratch`): 1 replica, `Delete` reclaim policy, no backups, for data that is cheaper to rebuild than to protect, such as the CI runner's Docker cache.
 - **NFS** for bulk data that doesn't need replication inside the cluster.
 - **Static NFS volumes on ext4 for app data**: the NAS pools disks with mergerfs, and NFS file handles on a FUSE filesystem don't stay valid. On the mergerfs export, git's atomic renames (`config.lock` → `config`) failed with `ESTALE`, and Photon's OpenSearch index went stale until every search failed. So Forgejo, the registry, Norish, Paperless, Photon and the Minecraft backups keep their data in static PersistentVolumes on a plain ext4 export. Handles on mergerfs also break on every NAS reboot, because mergerfs restarts and forgets them, so only Longhorn's backup target stays there: it mounts the share for each backup instead of keeping it mounted. The `nfs-client` dynamic provisioner also uses the ext4 export, in its own folder.
-- **No default StorageClass**: every PVC names `longhorn-rwo-retain` or `nfs-client` on purpose, so a chart's database never ends up on NFS by accident.
+- **No default StorageClass**: every PVC names `longhorn-rwo-retain`, `longhorn-scratch` or `nfs-client` on purpose, so a chart's database never ends up on NFS by accident.
 
 ### Scheduling on uneven hardware
 
