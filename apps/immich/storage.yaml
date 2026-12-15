@@ -1,5 +1,5 @@
 # Postgres on Longhorn: the Immich docs rule out network filesystems for the
-# database, and Longhorn keeps 3 replicas plus the nightly backup.
+# database, and Longhorn keeps 2 replicas plus the nightly backup.
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
