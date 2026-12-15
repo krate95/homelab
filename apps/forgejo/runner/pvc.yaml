@@ -4,15 +4,16 @@
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
-  name: forgejo-runner-docker-cache-longhorn
+  name: forgejo-runner-docker-cache
   namespace: forgejo-runner
   labels:
     # Longhorn takes recurring-job labels from this PVC instead of adding it
-    # to the "default" group: the cache is disposable, so no nightly backup.
+    # to the "default" group: the cache is disposable, so no nightly backup
+    # and a single replica (longhorn-scratch). If its node is down, CI waits.
     recurring-job.longhorn.io/source: enabled
     recurring-job-group.longhorn.io/no-backup: enabled
 spec:
-  storageClassName: longhorn-rwo-retain
+  storageClassName: longhorn-scratch
   accessModes:
     - ReadWriteOnce
   volumeMode: Filesystem
