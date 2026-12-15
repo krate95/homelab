@@ -1,0 +1,24 @@
+# Issuer for the legacy domain, whose zone is hosted on IONOS instead of Cloudflare.
+apiVersion: cert-manager.io/v1
+kind: ClusterIssuer
+metadata:
+  name: letsencrypt-ionos
+spec:
+  acme:
+    email: ${ACME_EMAIL}
+    server: https://acme-v02.api.letsencrypt.org/directory
+    privateKeySecretRef:
+      name: letsencrypt-ionos-key
+    solvers:
+      - dns01:
+          webhook:
+            groupName: acme.fabmade.de
+            solverName: ionos
+            config:
+              apiUrl: https://api.hosting.ionos.com/dns/v1
+              publicKeySecretRef:
+                name: ionos-credentials
+                key: IONOS_PUBLIC_PREFIX
+              secretKeySecretRef:
+                name: ionos-credentials
+                key: IONOS_SECRET

@@ -6,3 +6,6 @@ metadata:
 spec:
   defaultCertificate:
     secretName: wildcard-tls
+  # Picked by SNI for hosts under the legacy domain.
+  certificates:
+    - secretName: wildcard-legacy-tls

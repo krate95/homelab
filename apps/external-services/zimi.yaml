@@ -1,0 +1,60 @@
+# zimi (NAS)
+apiVersion: v1
+kind: Service
+metadata:
+  name: zimi
+  namespace: external-services
+spec:
+  type: ClusterIP
+  ports:
+    - name: http
+      port: 80
+      targetPort: 8899
+      protocol: TCP
+---
+apiVersion: discovery.k8s.io/v1
+kind: EndpointSlice
+metadata:
+  name: zimi
+  namespace: external-services
+  labels:
+    kubernetes.io/service-name: zimi
+addressType: IPv4
+ports:
+  - name: http
+    port: 8899
+    protocol: TCP
+endpoints:
+  - addresses:
+      - ${NFS_SERVER_IP}
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: zimi
+  namespace: external-services
+  annotations:
+    traefik.ingress.kubernetes.io/router.middlewares: traefik-local-only@kubernetescrd
+spec:
+  ingressClassName: traefik
+  rules:
+    - host: zimi.${BASE_DOMAIN}
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: zimi
+                port:
+                  name: http
+    - host: zimi.${LEGACY_DOMAIN}
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: zimi
+                port:
+                  name: http

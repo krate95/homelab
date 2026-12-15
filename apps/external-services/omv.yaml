@@ -1,0 +1,60 @@
+# openmediavault web UI (NAS)
+apiVersion: v1
+kind: Service
+metadata:
+  name: omv
+  namespace: external-services
+spec:
+  type: ClusterIP
+  ports:
+    - name: http
+      port: 80
+      targetPort: 80
+      protocol: TCP
+---
+apiVersion: discovery.k8s.io/v1
+kind: EndpointSlice
+metadata:
+  name: omv
+  namespace: external-services
+  labels:
+    kubernetes.io/service-name: omv
+addressType: IPv4
+ports:
+  - name: http
+    port: 80
+    protocol: TCP
+endpoints:
+  - addresses:
+      - ${NFS_SERVER_IP}
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: omv
+  namespace: external-services
+  annotations:
+    traefik.ingress.kubernetes.io/router.middlewares: traefik-local-only@kubernetescrd
+spec:
+  ingressClassName: traefik
+  rules:
+    - host: omv.${BASE_DOMAIN}
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: omv
+                port:
+                  name: http
+    - host: omv.${LEGACY_DOMAIN}
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: omv
+                port:
+                  name: http

@@ -96,6 +96,7 @@ The `*-config` layers are split out because they use CRDs installed by the Helm 
 | [MetalLB](https://metallb.io/) | `LoadBalancer` IPs on bare metal (L2 mode) |
 | [Traefik](https://traefik.io/) | Ingress controller as a DaemonSet with `externalTrafficPolicy: Local` to preserve client IPs |
 | [cert-manager](https://cert-manager.io/) | Wildcard TLS certificate from Let's Encrypt |
+| [cert-manager-webhook-ionos](https://github.com/fabmade/cert-manager-webhook-ionos) | DNS-01 solver for the legacy domain, whose zone is hosted on IONOS (temporary, during the move off Nginx Proxy Manager) |
 | [external-dns](https://github.com/kubernetes-sigs/external-dns) | Cloudflare DNS records managed from the cluster |
 | [Longhorn](https://longhorn.io/) | Replicated block storage with scheduled NFS backups |
 | [metrics-server](https://github.com/kubernetes-sigs/metrics-server) | Resource metrics API for `kubectl top` and HPAs; verifies kubelet TLS instead of skipping it |
@@ -120,6 +121,7 @@ The `*-config` layers are split out because they use CRDs installed by the Helm 
 | [Paperless-ngx](https://docs.paperless-ngx.com/) | Document manager with OCR (Spanish and English), running rootless; Postgres and the search index on Longhorn, documents and the import inbox on the NAS's ext4 export, plus a nightly `document_exporter` backup to the NAS |
 | [Docker Registry](https://distribution.github.io/distribution/) | Private container image registry, stored on the NAS over NFS |
 | [Minecraft](https://docker-minecraft-server.readthedocs.io/) (itzg) | Vanilla Java server on Longhorn, reached through a Traefik TCP entrypoint; a backup sidecar writes tarballs to the NAS every 6h |
+| External services | Traefik ingress for services that run outside the cluster (Home Assistant, Jellyfin, Immich, the NAS UIs, ...), through selector-less Services and EndpointSlices; replaces Nginx Proxy Manager |
 
 ## Design decisions
 

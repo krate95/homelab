@@ -1,0 +1,60 @@
+# CouchDB for Obsidian LiveSync (NAS)
+apiVersion: v1
+kind: Service
+metadata:
+  name: couchdb-obsidian
+  namespace: external-services
+spec:
+  type: ClusterIP
+  ports:
+    - name: http
+      port: 80
+      targetPort: 5984
+      protocol: TCP
+---
+apiVersion: discovery.k8s.io/v1
+kind: EndpointSlice
+metadata:
+  name: couchdb-obsidian
+  namespace: external-services
+  labels:
+    kubernetes.io/service-name: couchdb-obsidian
+addressType: IPv4
+ports:
+  - name: http
+    port: 5984
+    protocol: TCP
+endpoints:
+  - addresses:
+      - ${NFS_SERVER_IP}
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: couchdb-obsidian
+  namespace: external-services
+  annotations:
+    traefik.ingress.kubernetes.io/router.middlewares: traefik-local-only@kubernetescrd
+spec:
+  ingressClassName: traefik
+  rules:
+    - host: couchdb-obsidian.${BASE_DOMAIN}
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: couchdb-obsidian
+                port:
+                  name: http
+    - host: couchdb-obsidian.${LEGACY_DOMAIN}
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: couchdb-obsidian
+                port:
+                  name: http
