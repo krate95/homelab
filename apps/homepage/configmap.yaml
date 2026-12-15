@@ -24,6 +24,9 @@ data:
       Apps:
         style: row
         columns: 4
+      Media:
+        style: row
+        columns: 4
       Infrastructure:
         style: row
         columns: 4
@@ -87,12 +90,62 @@ data:
             href: https://search.${BASE_DOMAIN}
             description: Buscador web
             icon: sh-searxng.webp
+        - Norish:
+            href: https://norish.${BASE_DOMAIN}
+            description: Gestor de recetas
+            icon: sh-norish.webp
+        - Libreta:
+            href: https://libreta.${BASE_DOMAIN}
+            description: Finanzas del hogar
+            icon: mdi-cash-multiple
+        - Home Assistant:
+            href: https://ha.${BASE_DOMAIN}
+            description: Domotica
+            icon: sh-home-assistant.webp
+
+    - Media:
+        - Immich:
+            href: https://immich.${BASE_DOMAIN}
+            description: Fotos y videos
+            icon: sh-immich.webp
+        - Jellyfin:
+            href: https://jelly.${BASE_DOMAIN}
+            description: Servidor multimedia
+            icon: sh-jellyfin.webp
+        - BookLore:
+            href: https://books.${BASE_DOMAIN}
+            description: Biblioteca de libros
+            icon: sh-booklore.webp
+        - Zimi:
+            href: https://zimi.${BASE_DOMAIN}
+            description: Wikipedia y contenido offline (ZIM)
+            icon: sh-kiwix.webp
+        - VueTorrent:
+            href: https://torrent.${BASE_DOMAIN}
+            description: Cliente torrent
+            icon: sh-vuetorrent.webp
 
     - Infrastructure:
         - Longhorn:
             href: https://longhorn-talos.${BASE_DOMAIN}
             description: Almacenamiento distribuido
             icon: sh-longhorn.webp
+        - Docker Registry:
+            href: https://registry.${BASE_DOMAIN}/v2/_catalog
+            description: Registro privado de imagenes
+            icon: sh-docker.webp
+        - Dockge:
+            href: https://dockge.${BASE_DOMAIN}
+            description: Stacks de Docker Compose
+            icon: sh-dockge.webp
+        - CouchDB:
+            href: https://couchdb-obsidian.${BASE_DOMAIN}/_utils/
+            description: Sincronizacion de Obsidian (LiveSync)
+            icon: sh-couchdb.webp
+        - Nginx Proxy Manager:
+            href: https://npm.${BASE_DOMAIN}
+            description: Proxy anterior (temporal)
+            icon: sh-nginx-proxy-manager.webp
 
     - Servers:
         - Tecnospren:
