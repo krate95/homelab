@@ -40,7 +40,7 @@ spec:
                       - high
       containers:
         - name: valkey
-          image: docker.io/valkey/valkey:8-bookworm@sha256:fea8b3e67b15729d4bb70589eb03367bab9ad1ee89c876f54327fc7c6e618571
+          image: docker.io/valkey/valkey:9@sha256:418652cfb58ef879d4978c33553735d7147016032d5aefaa14c828e611eb9dfd
           imagePullPolicy: IfNotPresent
           securityContext:
             allowPrivilegeEscalation: false
