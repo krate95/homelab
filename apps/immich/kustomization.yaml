@@ -8,4 +8,5 @@ resources:
   - postgres-deployment.yaml
   - valkey-deployment.yaml
   - deployment.yaml
+  - machine-learning.yaml
   - ingress.yaml

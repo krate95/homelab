@@ -1,0 +1,129 @@
+# Smart search, faces, OCR and duplicate detection. CPU only: on the UHD 630
+# OpenVINO gains little over the i5-10500T, and the GPU is kept for
+# transcoding. Only the first pass over the library is heavy; after that it
+# handles new uploads and unloads idle models.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: immich-machine-learning
+  namespace: immich
+  labels:
+    app: immich-machine-learning
+spec:
+  revisionHistoryLimit: 3
+  replicas: 1
+  # One copy at a time writing the model cache.
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: immich-machine-learning
+  template:
+    metadata:
+      labels:
+        app: immich-machine-learning
+    spec:
+      # The first pass can use every core: it gives way to everything else.
+      priorityClassName: homelab-low
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      affinity:
+        nodeAffinity:
+          # Only dalinar has the CPU and memory to spare. If it is down, the
+          # server queues the jobs until this is back.
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: homelab/performance
+                    operator: In
+                    values:
+                      - high
+      containers:
+        - name: immich-machine-learning
+          # Same version as immich-server: upgrade them together.
+          image: ghcr.io/immich-app/immich-machine-learning:v3.4.2
+          imagePullPolicy: IfNotPresent
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+          env:
+            # From the release's docker-compose.yml.
+            - name: MACHINE_LEARNING_MODEL_REVISION
+              value: v2
+            - name: MACHINE_LEARNING_CACHE_FOLDER
+              value: /cache
+            # The Hugging Face client writes its own files under $HOME.
+            - name: HOME
+              value: /cache
+            - name: TZ
+              value: Europe/Madrid
+          ports:
+            - name: http
+              containerPort: 3003
+              protocol: TCP
+          startupProbe:
+            httpGet:
+              path: /ping
+              port: http
+            periodSeconds: 5
+            failureThreshold: 60
+          readinessProbe:
+            httpGet:
+              path: /ping
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 5
+          # Generous: a request can hold the workers while a model loads.
+          livenessProbe:
+            httpGet:
+              path: /ping
+              port: http
+            periodSeconds: 30
+            timeoutSeconds: 10
+            failureThreshold: 10
+          resources:
+            requests:
+              cpu: 500m
+              memory: 1Gi
+            limits:
+              memory: 4Gi
+          volumeMounts:
+            # The models, downloaded on first use, live on the NAS next to
+            # the library: they load into memory, so the disk only matters
+            # when a model is loaded. The folder must exist and belong to
+            # 1000:1000 before the pod starts.
+            - name: data
+              mountPath: /cache
+              subPath: ml-cache
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        # The same NFS volume as immich-server. ReadWriteOnce is not enforced
+        # for NFS, and both run on the high-tier node anyway.
+        - name: data
+          persistentVolumeClaim:
+            claimName: immich-data
+        - name: tmp
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: immich-machine-learning
+  namespace: immich
+spec:
+  selector:
+    app: immich-machine-learning
+  ports:
+    - name: http
+      port: 3003
+      targetPort: http
+      protocol: TCP
