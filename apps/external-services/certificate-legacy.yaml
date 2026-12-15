@@ -1,0 +1,17 @@
+# Wildcard for the legacy domain, served alongside BASE_DOMAIN while services
+# move over. It lives here rather than in traefik-config so a failed issuance
+# only blocks this Kustomization. It must stay in the traefik namespace: the
+# default TLSStore picks it up from there by SNI.
+# Remove together with clusters/roshar/secrets/legacy-vars.yaml.
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: wildcard-legacy
+  namespace: traefik
+spec:
+  secretName: wildcard-legacy-tls
+  issuerRef:
+    name: letsencrypt-ionos
+    kind: ClusterIssuer
+  dnsNames:
+    - "*.${LEGACY_DOMAIN}"

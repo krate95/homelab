@@ -1,0 +1,60 @@
+# Torrent client (NAS)
+apiVersion: v1
+kind: Service
+metadata:
+  name: torrent
+  namespace: external-services
+spec:
+  type: ClusterIP
+  ports:
+    - name: http
+      port: 80
+      targetPort: 9092
+      protocol: TCP
+---
+apiVersion: discovery.k8s.io/v1
+kind: EndpointSlice
+metadata:
+  name: torrent
+  namespace: external-services
+  labels:
+    kubernetes.io/service-name: torrent
+addressType: IPv4
+ports:
+  - name: http
+    port: 9092
+    protocol: TCP
+endpoints:
+  - addresses:
+      - ${NFS_SERVER_IP}
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: torrent
+  namespace: external-services
+  annotations:
+    traefik.ingress.kubernetes.io/router.middlewares: traefik-local-only@kubernetescrd
+spec:
+  ingressClassName: traefik
+  rules:
+    - host: torrent.${BASE_DOMAIN}
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: torrent
+                port:
+                  name: http
+    - host: torrent.${LEGACY_DOMAIN}
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: torrent
+                port:
+                  name: http
