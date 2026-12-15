@@ -170,4 +170,4 @@ spec:
             claimName: minecraft-data
         - name: backups
           persistentVolumeClaim:
-            claimName: minecraft-backups
+            claimName: minecraft-backups-ext4
