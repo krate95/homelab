@@ -10,4 +10,5 @@ resources:
   - cert-manager-webhook-ionos
   - external-dns
   - kubelet-serving-cert-approver
+  - intel-gpu-plugin
   - metrics-server
