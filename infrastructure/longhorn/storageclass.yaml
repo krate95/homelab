@@ -4,7 +4,7 @@ metadata:
   name: longhorn-rwo-retain
   annotations:
     storageclass.kubernetes.io/is-default-class: "false"
-    kustomize.toolkit.fluxcd.io/force: "true"
+    kustomize.toolkit.fluxcd.io/force: enabled
 provisioner: driver.longhorn.io
 allowVolumeExpansion: true
 reclaimPolicy: Retain
@@ -27,7 +27,7 @@ metadata:
   name: longhorn-scratch
   annotations:
     storageclass.kubernetes.io/is-default-class: "false"
-    kustomize.toolkit.fluxcd.io/force: "true"
+    kustomize.toolkit.fluxcd.io/force: enabled
 provisioner: driver.longhorn.io
 allowVolumeExpansion: true
 reclaimPolicy: Delete
