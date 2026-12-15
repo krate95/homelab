@@ -1,0 +1,52 @@
+name: validate
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: validate-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  KUSTOMIZE_VERSION: 5.8.3
+  KUBECONFORM_VERSION: 0.8.0
+  FLUX_VERSION: 2.10.2
+
+jobs:
+  manifests:
+    name: kustomize build + kubeconform
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: fluxcd/flux2/action@efb8df68d7ecc2ad693d86f8472d27f6b65236ac # v2.10.2
+        with:
+          version: ${{ env.FLUX_VERSION }}
+
+      - name: Install kustomize and kubeconform
+        run: |
+          set -euo pipefail
+          mkdir -p "$HOME/.local/bin" && cd "$(mktemp -d)"
+
+          kustomize="kustomize_v${KUSTOMIZE_VERSION}_linux_amd64.tar.gz"
+          curl -fsSLO "https://github.com/kubernetes-sigs/kustomize/releases/download/kustomize%2Fv${KUSTOMIZE_VERSION}/${kustomize}"
+          curl -fsSLO "https://github.com/kubernetes-sigs/kustomize/releases/download/kustomize%2Fv${KUSTOMIZE_VERSION}/checksums.txt"
+          grep " ${kustomize}\$" checksums.txt | sha256sum -c -
+          tar -xzf "${kustomize}" -C "$HOME/.local/bin" kustomize
+
+          kubeconform="kubeconform-linux-amd64.tar.gz"
+          curl -fsSLO "https://github.com/yannh/kubeconform/releases/download/v${KUBECONFORM_VERSION}/${kubeconform}"
+          curl -fsSLO "https://github.com/yannh/kubeconform/releases/download/v${KUBECONFORM_VERSION}/CHECKSUMS"
+          grep " ${kubeconform}\$" CHECKSUMS | sha256sum -c -
+          tar -xzf "${kubeconform}" -C "$HOME/.local/bin" kubeconform
+
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      - name: Validate every Flux path
+        run: scripts/validate.sh

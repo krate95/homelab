@@ -25,7 +25,7 @@ spec:
     requests:
       storage: 2Gi
 ---
-# Static PVs on /export/data (plain ext4): the mergerfs /raid export returns
+# Static PVs on the NAS's plain ext4 export: the mergerfs export returns
 # ESTALE on renamed files, which breaks git (config.lock -> config).
 apiVersion: v1
 kind: PersistentVolume
