@@ -1,0 +1,49 @@
+# Postgres on Longhorn: the Immich docs rule out network filesystems for the
+# database, and Longhorn keeps 3 replicas plus the nightly backup.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: postgres-data
+  namespace: immich
+spec:
+  storageClassName: longhorn-rwo-retain
+  accessModes:
+    - ReadWriteOnce
+  volumeMode: Filesystem
+  resources:
+    requests:
+      storage: 5Gi
+---
+# Originals, thumbnails, transcoded videos and Immich's own database dumps, on
+# the plain ext4 export like Paperless and Norish. The library used to live on
+# the mergerfs /raid export, where it hit ESTALE. The folder must exist on the
+# NAS and belong to 1000:1000, the user Immich runs as.
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: pv-immich-data
+spec:
+  capacity:
+    storage: 500Gi
+  accessModes:
+    - ReadWriteOnce
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: ""
+  nfs:
+    server: ${NFS_SERVER_IP}
+    path: ${NFS_IMMICH_PATH}
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: immich-data
+  namespace: immich
+spec:
+  storageClassName: ""
+  volumeName: pv-immich-data
+  volumeMode: Filesystem
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 500Gi

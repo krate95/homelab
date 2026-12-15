@@ -1,0 +1,117 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: immich-server
+  namespace: immich
+  labels:
+    app: immich-server
+spec:
+  revisionHistoryLimit: 3
+  # 0 until the database dump from the Docker install is restored: Immich must
+  # not start against the empty database.
+  replicas: 0
+  # The data volume is ReadWriteOnce, and two servers would run the same jobs.
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: immich-server
+  template:
+    metadata:
+      labels:
+        app: immich-server
+    spec:
+      priorityClassName: homelab-medium
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      # The files on the NAS belong to 1000:1000, like in the Docker install.
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      affinity:
+        nodeAffinity:
+          # Every node has an iGPU now, but the thin client is too weak for
+          # thumbnails and transcoding.
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: homelab/performance
+                    operator: NotIn
+                    values:
+                      - low
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              preference:
+                matchExpressions:
+                  - key: homelab/performance
+                    operator: In
+                    values:
+                      - high
+      containers:
+        - name: immich-server
+          # Same version as the Docker install for the migration. Upgrade in a
+          # separate change once everything is verified.
+          image: ghcr.io/immich-app/immich-server:v3.4.1
+          imagePullPolicy: IfNotPresent
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+          env:
+            - name: DB_HOSTNAME
+              value: postgres
+            - name: DB_USERNAME
+              value: postgres
+            - name: DB_DATABASE_NAME
+              value: immich
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: immich-secret
+                  key: DB_PASSWORD
+            - name: REDIS_HOSTNAME
+              value: valkey
+            - name: TZ
+              value: Europe/Madrid
+          ports:
+            - name: http
+              containerPort: 2283
+              protocol: TCP
+          startupProbe:
+            httpGet:
+              path: /api/server/ping
+              port: http
+            periodSeconds: 5
+            failureThreshold: 60
+          readinessProbe:
+            httpGet:
+              path: /api/server/ping
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /api/server/ping
+              port: http
+            periodSeconds: 30
+            timeoutSeconds: 10
+            failureThreshold: 5
+          resources:
+            requests:
+              cpu: 500m
+              memory: 1Gi
+            limits:
+              memory: 4Gi
+              # QuickSync: /dev/dri/renderD128 from the Intel GPU plugin.
+              gpu.intel.com/i915: 1
+          volumeMounts:
+            - name: data
+              mountPath: /data
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: immich-data
