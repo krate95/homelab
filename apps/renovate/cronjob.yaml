@@ -1,0 +1,96 @@
+# Self-hosted Renovate: once an hour it opens pull requests for new versions
+# of the images, charts and tools in this repo. What it updates and how is in
+# renovate.json at the repo root; this only says where and as whom it runs.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: renovate
+spec:
+  schedule: "17 * * * *"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 2
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      activeDeadlineSeconds: 3000
+      ttlSecondsAfterFinished: 86400
+      template:
+        spec:
+          restartPolicy: Never
+          priorityClassName: homelab-low
+          securityContext:
+            runAsNonRoot: true
+            # The image's user, with the root group: containerbase installs the
+            # tools Renovate needs into group-writable /opt/containerbase.
+            runAsUser: 12021
+            runAsGroup: 0
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: renovate
+              image: ghcr.io/renovatebot/renovate:45.38.0
+              # The image's entrypoint runs whatever it's given: mint the App
+              # token first, then hand over to Renovate.
+              args:
+                - bash
+                - -c
+                - RENOVATE_TOKEN="$(node /scripts/github-app-token.mjs)" && export RENOVATE_TOKEN && exec renovate
+              env:
+                - name: RENOVATE_PLATFORM
+                  value: github
+                - name: RENOVATE_REPOSITORIES
+                  value: krate95/homelab
+                - name: RENOVATE_AUTODISCOVER
+                  value: "false"
+                # renovate.json is already in the repo: no onboarding PR.
+                - name: RENOVATE_ONBOARDING
+                  value: "false"
+                - name: RENOVATE_REQUIRE_CONFIG
+                  value: required
+                - name: RENOVATE_BASE_DIR
+                  value: /tmp/renovate
+                - name: LOG_LEVEL
+                  value: info
+                - name: GITHUB_APP_ID
+                  valueFrom:
+                    secretKeyRef:
+                      name: renovate-github-app
+                      key: app-id
+                - name: GITHUB_APP_PRIVATE_KEY_FILE
+                  value: /secrets/private-key.pem
+              resources:
+                requests:
+                  cpu: 100m
+                  memory: 512Mi
+                limits:
+                  memory: 2Gi
+              securityContext:
+                allowPrivilegeEscalation: false
+                capabilities:
+                  drop:
+                    - ALL
+              volumeMounts:
+                - name: scripts
+                  mountPath: /scripts
+                  readOnly: true
+                - name: github-app
+                  mountPath: /secrets
+                  readOnly: true
+                # Clones and caches. The root filesystem stays writable because
+                # containerbase installs tools (flux, helm…) into /opt.
+                - name: tmp
+                  mountPath: /tmp
+          volumes:
+            - name: scripts
+              configMap:
+                name: renovate-scripts
+            - name: github-app
+              secret:
+                secretName: renovate-github-app
+                items:
+                  - key: private-key.pem
+                    path: private-key.pem
+            - name: tmp
+              emptyDir:
+                sizeLimit: 5Gi
