@@ -48,12 +48,14 @@ spec:
         kubeProxy: false
         windows: false
       disabled:
-        # Fires when the pods' CPU requests wouldn't fit on the remaining nodes
-        # if the largest one went down. With nodes this uneven, kaladin and
-        # shallan can never hold everything dalinar runs; that's what the
-        # PriorityClasses are for: homelab-critical (DNS, ingress, storage)
-        # preempts homelab-medium and homelab-low, which wait for the node.
+        # These fire when the pods' CPU or memory requests wouldn't fit on the
+        # remaining nodes if the largest one went down. With nodes this uneven,
+        # kaladin and shallan can never hold everything dalinar runs; that's
+        # what the PriorityClasses are for: homelab-critical (DNS, ingress,
+        # storage) preempts homelab-medium and homelab-low, which wait for the
+        # node.
         KubeCPUOvercommit: true
+        KubeMemoryOvercommit: true
 
     kubelet:
       serviceMonitor:
