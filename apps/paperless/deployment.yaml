@@ -90,6 +90,30 @@ spec:
               value: "1"
             - name: PAPERLESS_THREADS_PER_WORKER
               value: "2"
+            # AI suggestions and document chat, served by Ollama on the Mac mini.
+            # Embeddings go to the same endpoint; the vector index is kept in
+            # data/llm_index on the data volume.
+            - name: PAPERLESS_AI_ENABLED
+              value: "true"
+            - name: PAPERLESS_AI_LLM_BACKEND
+              value: ollama
+            - name: PAPERLESS_AI_LLM_ENDPOINT
+              value: http://${MAC_MINI_IP}:11434
+            - name: PAPERLESS_AI_LLM_MODEL
+              value: gemma4:e4b-it-qat
+            - name: PAPERLESS_AI_LLM_EMBEDDING_BACKEND
+              value: ollama
+            - name: PAPERLESS_AI_LLM_EMBEDDING_MODEL
+              value: bge-m3
+            - name: PAPERLESS_AI_LLM_CONTEXT_SIZE
+              value: "8192"
+            # Suggested titles, tags and names in Spanish, whatever the UI language.
+            # A code from Django's LANGUAGES: "es-es" becomes "Spanish" in the prompt.
+            - name: PAPERLESS_AI_LLM_OUTPUT_LANGUAGE
+              value: es-es
+            # The Mac mini can take minutes on long documents.
+            - name: PAPERLESS_AI_LLM_REQUEST_TIMEOUT
+              value: "300"
           ports:
             - name: http
               containerPort: 8000
