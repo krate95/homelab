@@ -55,6 +55,14 @@ spec:
           envFrom:
             - configMapRef:
                 name: forgejo-config
+          # Keep app.ini on the config volume. The image's default path is inside
+          # the container, so every restart wrote a fresh app.ini with a new
+          # SECRET_KEY, INTERNAL_TOKEN and JWT_SECRET (logging everyone out, and
+          # breaking anything encrypted with the key, such as 2FA and Actions
+          # secrets). The FORGEJO__* variables are still applied on every start.
+          env:
+            - name: GITEA_APP_INI
+              value: /etc/gitea/app.ini
           ports:
             - containerPort: 3000
               name: http
