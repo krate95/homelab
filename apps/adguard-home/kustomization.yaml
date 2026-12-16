@@ -5,4 +5,6 @@ resources:
   - statefulset.yaml
   - service.yaml
   - pdb.yaml
+  - exporter.yaml
   - secrets/adguard-home-config.yaml
+  - secrets/adguard-exporter.yaml

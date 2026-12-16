@@ -1,0 +1,81 @@
+# AdGuard Home has no Prometheus endpoint: adguard-exporter reads each
+# replica's API and serves the numbers on :9618/metrics. Each replica is
+# scraped on its own pod address, because they keep separate stats.
+# monitoring-config scrapes it with a ServiceMonitor.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: adguard-exporter
+  namespace: adguard
+  labels:
+    app: adguard-exporter
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: adguard-exporter
+  template:
+    metadata:
+      labels:
+        app: adguard-exporter
+    spec:
+      priorityClassName: homelab-low
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: adguard-exporter
+          image: ghcr.io/henrywhitaker3/adguard-exporter:v1.2.3
+          env:
+            - name: ADGUARD_USERNAME
+              valueFrom:
+                secretKeyRef:
+                  name: adguard-exporter
+                  key: username
+            - name: ADGUARD_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: adguard-exporter
+                  key: password
+            # One entry per server, in the same order. AdGuard has no
+            # read-only users, so this is the admin login.
+            - name: ADGUARD_SERVERS
+              value: http://adguard-0.adguard.adguard.svc.cluster.local,http://adguard-1.adguard.adguard.svc.cluster.local
+            - name: ADGUARD_USERNAMES
+              value: $(ADGUARD_USERNAME),$(ADGUARD_USERNAME)
+            - name: ADGUARD_PASSWORDS
+              value: $(ADGUARD_PASSWORD),$(ADGUARD_PASSWORD)
+          ports:
+            - name: metrics
+              containerPort: 9618
+          readinessProbe:
+            httpGet: { path: /metrics, port: metrics }
+            periodSeconds: 30
+          resources:
+            requests: { cpu: 10m, memory: 32Mi }
+            limits: { memory: 128Mi }
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+            readOnlyRootFilesystem: true
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: adguard-exporter
+  namespace: adguard
+  labels:
+    app: adguard-exporter
+spec:
+  selector:
+    app: adguard-exporter
+  ports:
+    - name: metrics
+      port: 9618
+      targetPort: metrics
