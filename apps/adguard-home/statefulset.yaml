@@ -96,10 +96,14 @@ spec:
           resources:
             requests: { cpu: 50m, memory: 256Mi }
             limits: { cpu: 300m, memory: 1Gi }
+          # Ready means serving DNS. The web UI comes up about 30 seconds
+          # before the DNS listener, which waits for the filter lists to load:
+          # probing port 80 let MetalLB move the IP to a replica that couldn't
+          # answer queries yet.
           readinessProbe:
-            httpGet: { path: /, port: 80 }
+            tcpSocket: { port: 53 }
             initialDelaySeconds: 5
-            periodSeconds: 10
+            periodSeconds: 5
           livenessProbe:
             httpGet: { path: /, port: 80 }
             initialDelaySeconds: 15
