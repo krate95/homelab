@@ -1,0 +1,96 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: nas
+  namespace: monitoring
+spec:
+  groups:
+    - name: nas
+      rules:
+        - alert: NASDown
+          expr: up{job="nas"} == 0
+          for: 5m
+          labels:
+            severity: critical
+          annotations:
+            summary: The NAS's node-exporter is not answering.
+            description: Prometheus can't scrape the NAS. Either the NAS is down or prometheus-node-exporter stopped.
+
+        - alert: NASNFSUnreachable
+          expr: probe_success{job="nas-nfs"} == 0
+          for: 2m
+          labels:
+            severity: critical
+          annotations:
+            summary: The NAS's NFS server doesn't accept connections.
+            description: Port 2049 has been closed to the cluster for 2 minutes. Forgejo, Immich, Paperless, the registry and Longhorn's backups depend on it.
+
+        - alert: NASFilesystemAlmostFull
+          expr: |
+            1 - node_filesystem_avail_bytes{job="nas",fstype=~"ext4|xfs|btrfs|fuse.mergerfs"}
+              / node_filesystem_size_bytes{job="nas",fstype=~"ext4|xfs|btrfs|fuse.mergerfs"} > 0.85
+          for: 30m
+          labels:
+            severity: warning
+          annotations:
+            summary: "{{ $labels.mountpoint }} on the NAS is {{ $value | humanizePercentage }} full."
+            description: Free space before it reaches 95%.
+
+        - alert: NASFilesystemFull
+          expr: |
+            1 - node_filesystem_avail_bytes{job="nas",fstype=~"ext4|xfs|btrfs|fuse.mergerfs"}
+              / node_filesystem_size_bytes{job="nas",fstype=~"ext4|xfs|btrfs|fuse.mergerfs"} > 0.95
+          for: 10m
+          labels:
+            severity: critical
+          annotations:
+            summary: "{{ $labels.mountpoint }} on the NAS is {{ $value | humanizePercentage }} full."
+            description: Writes will start failing soon, including backups.
+
+        - alert: NASFilesystemReadOnly
+          expr: node_filesystem_readonly{job="nas",fstype=~"ext4|xfs|btrfs"} == 1
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: "{{ $labels.mountpoint }} on the NAS is mounted read-only."
+            description: ext4 remounts read-only after I/O errors. Check the disk and dmesg.
+
+        - alert: NASDiskSmartFailing
+          expr: smartmon_device_smart_healthy{job="nas"} == 0
+          labels:
+            severity: critical
+          annotations:
+            summary: "Disk {{ $labels.disk }} on the NAS fails its SMART health check."
+            description: The drive itself predicts failure. Replace it.
+
+        - alert: NASDiskSectorsFailing
+          expr: |
+            smartmon_current_pending_sector_raw_value{job="nas"} > 0
+              or smartmon_offline_uncorrectable_raw_value{job="nas"} > 0
+              or delta(smartmon_reallocated_sector_ct_raw_value{job="nas"}[1d]) > 0
+          for: 1h
+          labels:
+            severity: warning
+          annotations:
+            summary: "Disk {{ $labels.disk }} on the NAS has bad sectors."
+            description: Pending, uncorrectable or newly reallocated sectors are the usual early sign of a failing drive.
+
+        - alert: NASDiskHot
+          expr: smartmon_temperature_celsius_raw_value{job="nas"} > 50
+          for: 30m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Disk {{ $labels.disk }} on the NAS is at {{ $value }} °C."
+
+        - alert: NASSmartDataStale
+          # The smartmon timer runs every 15 minutes; an old timestamp means it
+          # stopped and the SMART alerts above are looking at old data.
+          expr: time() - smartmon_smartctl_run{job="nas"} > 3600
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            summary: SMART data from the NAS is over an hour old.
+            description: Check prometheus-node-exporter-smartmon.timer on the NAS.
