@@ -14,4 +14,3 @@ resources:
   - books.yaml
   - couchdb-obsidian.yaml
   - dockge.yaml
-  - npm.yaml
