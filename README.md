@@ -172,7 +172,7 @@ Prometheus keeps 15 days of metrics on a 20 GiB Longhorn volume with two replica
 
 The NAS is monitored too, although it isn't part of the cluster. It runs Debian's `prometheus-node-exporter`, and the `smartmon` timer from `prometheus-node-exporter-collectors` adds SMART data through node-exporter's textfile collector, so one target covers CPU, memory, filesystems (including the mergerfs pool) and disk health. A blackbox probe checks from inside the cluster that NFS accepts connections. Custom alerts cover the NAS (down, NFS unreachable, filesystems full or read-only, SMART failures, bad sectors, hot disks, stale SMART data), Longhorn (degraded or faulted volumes, failed backups, nodes running out of space) and cert-manager (certificates that stopped renewing).
 
-Talos binds kube-controller-manager and kube-scheduler to `127.0.0.1`, and etcd and kube-proxy metrics also stay on localhost, so those targets and their default alerts are disabled until the Talos machine config exposes them.
+Talos binds kube-controller-manager and kube-scheduler to `127.0.0.1` and keeps etcd's metrics on localhost, so a machine-config patch (outside this repo) binds them to `0.0.0.0` and sets etcd's `listen-metrics-urls` to port 2381. The controller manager and scheduler serve self-signed certificates, so unlike the kubelet their TLS isn't verified. etcd runs as a Talos service rather than a pod, so there is no Service to monitor: a `ScrapeConfig` discovers the control-plane nodes from the Kubernetes API and scrapes each one's InternalIP, which keeps node IPs out of git. kube-proxy stays unscraped: its metrics address lives in a bootstrap manifest that only `talosctl upgrade-k8s` re-syncs.
 
 ### Hardening
 
@@ -221,7 +221,7 @@ This repository was built with the help of AI tools. AI wrote the documentation 
 ## Roadmap
 
 - [x] Monitoring stack (Prometheus, Grafana, alerting)
-- [ ] Scrape the control plane (kube-controller-manager, kube-scheduler, etcd, kube-proxy): expose their metrics in the Talos machine config
+- [x] Scrape the control plane (kube-controller-manager, kube-scheduler, etcd)
 - [ ] Network policies (requires moving the CNI from Flannel to Cilium)
 - [ ] Renovate for automated image and chart updates
 - [x] CI that validates manifests (`kustomize build` + `kubeconform`) on every push

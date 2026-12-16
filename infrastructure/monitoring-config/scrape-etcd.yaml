@@ -1,0 +1,25 @@
+# etcd runs as a Talos service, not a pod, so there's no Service to put a
+# ServiceMonitor on. Discover the control-plane nodes from the Kubernetes API
+# and scrape etcd's metrics listener (listen-metrics-urls, plain HTTP on 2381,
+# set by ~/roshar/patches/control-plane-metrics.yaml) on each node's
+# InternalIP. The job name matches the chart's etcd rules (job=~".*etcd.*").
+apiVersion: monitoring.coreos.com/v1alpha1
+kind: ScrapeConfig
+metadata:
+  name: etcd
+  namespace: monitoring
+spec:
+  jobName: kube-etcd
+  kubernetesSDConfigs:
+    - role: Node
+  relabelings:
+    # The control-plane role label has an empty value, and a missing label is
+    # also empty, so test for its presence instead of its value.
+    - sourceLabels: [__meta_kubernetes_node_labelpresent_node_role_kubernetes_io_control_plane]
+      regex: "true"
+      action: keep
+    - sourceLabels: [__meta_kubernetes_node_address_InternalIP]
+      targetLabel: __address__
+      replacement: $1:2381
+    - sourceLabels: [__meta_kubernetes_node_name]
+      targetLabel: instance

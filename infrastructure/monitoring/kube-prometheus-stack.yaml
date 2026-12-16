@@ -23,24 +23,28 @@ spec:
     remediation:
       retries: 3
   values:
-    # Talos binds kube-controller-manager, kube-scheduler, etcd metrics and
-    # kube-proxy metrics to 127.0.0.1, so Prometheus can't reach them. Scraping
-    # them needs a Talos machine-config change; until then, don't scrape them
-    # or ship their alerts, which would fire forever as "down".
-    kubeControllerManager:
-      enabled: false
-    kubeScheduler:
-      enabled: false
+    # Talos binds kube-controller-manager and kube-scheduler to 127.0.0.1 and
+    # keeps etcd's metrics on localhost unless the machine config says
+    # otherwise; ~/roshar/patches/control-plane-metrics.yaml binds them to
+    # 0.0.0.0. Both serve a self-signed certificate (Talos passes no
+    # --tls-cert-file), so the chart's default of skipping verification stays.
+    #
+    # etcd isn't a pod on Talos, so a Service can't find it: monitoring-config
+    # scrapes it on every control-plane node with a ScrapeConfig instead.
+    # kubeEtcd stays enabled only because the chart ships the etcd alert
+    # rules when it is.
     kubeEtcd:
-      enabled: false
+      enabled: true
+      service:
+        enabled: false
+      serviceMonitor:
+        enabled: false
+    # kube-proxy's metrics address lives in a bootstrap manifest that only
+    # `talosctl upgrade-k8s` re-syncs; not worth it for a KubeProxyDown alert.
     kubeProxy:
       enabled: false
     defaultRules:
       rules:
-        etcd: false
-        kubeControllerManager: false
-        kubeSchedulerAlerting: false
-        kubeSchedulerRecording: false
         kubeProxy: false
         windows: false
 
