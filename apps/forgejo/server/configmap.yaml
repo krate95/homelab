@@ -14,9 +14,11 @@ data:
   FORGEJO__server__SSH_PORT: "2222"
   FORGEJO__server__SSH_LISTEN_PORT: "2222"
 
-  # Disable SSH timeouts for large pushes
-  FORGEJO__server__PER_WRITE_TIMEOUT: "-1"
-  FORGEJO__server__PER_WRITE_PER_KB_TIMEOUT: "-1"
+  # Disable write timeouts for large pushes: only values above zero set a
+  # deadline. Must be a valid duration: Forgejo 17 refuses to start on "-1",
+  # and older versions silently ignored it and kept the 30 s default.
+  FORGEJO__server__PER_WRITE_TIMEOUT: "0"
+  FORGEJO__server__PER_WRITE_PER_KB_TIMEOUT: "0"
 
   # ============================================================
   # Database — SQLite (zero external dependencies)
@@ -29,6 +31,9 @@ data:
   # Security & Privacy
   # ============================================================
   FORGEJO__security__INSTALL_LOCK: "true"
+  # Trust X-Forwarded-For only from Traefik (pods), so the logs show the real
+  # client IP. Forgejo 16 no longer ships "*" as the default.
+  FORGEJO__security__REVERSE_PROXY_TRUSTED_PROXIES: ${POD_CIDR}
   FORGEJO__service__REQUIRE_SIGNIN_VIEW: "true" # Require login for all access
   FORGEJO__service__DISABLE_REGISTRATION: "true" # No public signups
 
