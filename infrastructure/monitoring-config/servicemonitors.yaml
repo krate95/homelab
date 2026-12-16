@@ -31,3 +31,20 @@ spec:
   endpoints:
     - port: http-metrics
       interval: 60s
+---
+# adguard-exporter, which reads each AdGuard replica's API (apps/adguard-home).
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: adguard-exporter
+  namespace: monitoring
+spec:
+  namespaceSelector:
+    matchNames: [adguard]
+  selector:
+    matchLabels:
+      app: adguard-exporter
+  endpoints:
+    - port: metrics
+      path: /metrics
+      interval: 30s

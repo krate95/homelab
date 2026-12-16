@@ -25,6 +25,16 @@ spec:
         tcp_connect:
           prober: tcp
           timeout: 5s
+        # Does the DNS server answer a real query? Used for AdGuard.
+        dns_a:
+          prober: dns
+          timeout: 5s
+          dns:
+            query_name: debian.org
+            query_type: A
+            valid_rcodes: [NOERROR]
+            validate_answer_rrs:
+              fail_if_not_matches_regexp: [".*\\tIN\\tA\\t.*"]
     resources:
       requests:
         cpu: 10m
