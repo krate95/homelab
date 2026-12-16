@@ -41,7 +41,7 @@ spec:
                       - high
       containers:
         - name: obscura
-          image: norishapp/obscura:0.2.5-norish.1
+          image: norishapp/obscura:0.2.7-norish.1
           imagePullPolicy: IfNotPresent
           securityContext:
             allowPrivilegeEscalation: false
