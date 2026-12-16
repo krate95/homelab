@@ -1,0 +1,9 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - scrape-nas.yaml
+  - probe-nas-nfs.yaml
+  - servicemonitors.yaml
+  - rules-nas.yaml
+  - rules-longhorn.yaml
+  - rules-cert-manager.yaml

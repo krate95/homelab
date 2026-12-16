@@ -1,0 +1,48 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: longhorn
+  namespace: monitoring
+spec:
+  groups:
+    - name: longhorn
+      rules:
+        # Longhorn 1.11 exports robustness as one 0/1 series per state.
+        - alert: LonghornVolumeDegraded
+          expr: longhorn_volume_robustness{state="degraded"} == 1
+          # A node reboot degrades its volumes until the replicas rebuild.
+          for: 30m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Longhorn volume {{ $labels.pvc_namespace }}/{{ $labels.pvc }} is degraded."
+            description: It is running on fewer replicas than it should. With 2 replicas, it has a single copy until the rebuild finishes.
+
+        - alert: LonghornVolumeFaulted
+          expr: longhorn_volume_robustness{state="faulted"} == 1
+          for: 2m
+          labels:
+            severity: critical
+          annotations:
+            summary: "Longhorn volume {{ $labels.pvc_namespace }}/{{ $labels.pvc }} is faulted."
+            description: No healthy replica is left. The app using it is down; restore from the nightly backup if the replicas don't come back.
+
+        - alert: LonghornBackupFailed
+          # 0 New, 1 Pending, 2 InProgress, 3 Completed, 4 Error, 5 Unknown.
+          expr: longhorn_backup_state == 4
+          labels:
+            severity: warning
+          annotations:
+            summary: "Longhorn backup {{ $labels.backup }} failed."
+            description: "Backup of volume {{ $labels.volume }} (job {{ $labels.recurring_job }}) is in Error. Check the backup target on the NAS."
+
+        - alert: LonghornNodeStorageAlmostFull
+          # Longhorn stops scheduling replicas on a disk with less than 25%
+          # free (storageMinimalAvailablePercentage), so warn before that.
+          expr: longhorn_node_storage_usage_bytes / longhorn_node_storage_capacity_bytes > 0.70
+          for: 30m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Longhorn storage on {{ $labels.node }} is {{ $value | humanizePercentage }} used."
+            description: Longhorn stops placing replicas on it at 75%.

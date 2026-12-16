@@ -1,0 +1,17 @@
+# The NAS runs node-exporter from Debian (prometheus-node-exporter on :9100).
+# The smartmon timer from prometheus-node-exporter-collectors writes SMART
+# data to node-exporter's textfile directory every 15 minutes, so disks, CPU,
+# memory, filesystems and SMART all come from this one target.
+apiVersion: monitoring.coreos.com/v1alpha1
+kind: ScrapeConfig
+metadata:
+  name: nas
+  namespace: monitoring
+spec:
+  jobName: nas
+  scrapeInterval: 60s
+  staticConfigs:
+    - targets:
+        - ${NFS_SERVER_IP}:9100
+      labels:
+        instance: nas

@@ -1,0 +1,19 @@
+# Checks from inside the cluster that the NAS accepts NFS connections. Forgejo,
+# Immich, Paperless, the registry and Longhorn's backups all depend on it.
+apiVersion: monitoring.coreos.com/v1
+kind: Probe
+metadata:
+  name: nas-nfs
+  namespace: monitoring
+spec:
+  jobName: nas-nfs
+  interval: 60s
+  module: tcp_connect
+  prober:
+    url: blackbox-exporter.monitoring.svc:9115
+  targets:
+    staticConfig:
+      static:
+        - ${NFS_SERVER_IP}:2049
+      labels:
+        instance: nas

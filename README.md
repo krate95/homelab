@@ -79,8 +79,10 @@ flux-system
         ├── cert-manager-config   # ClusterIssuer (Let's Encrypt, Cloudflare DNS-01)
         ├── traefik-config        # wildcard Certificate, TLSStore, local-only middleware
         ├── longhorn-config       # backup target and recurring backup job
-        └── external-dns-config   # CronJob that publishes the current public IP
-            └── apps/*
+        ├── external-dns-config   # CronJob that publishes the current public IP
+        ├── monitoring            # kube-prometheus-stack, blackbox-exporter (own layer: a failed upgrade doesn't block the apps)
+        │   └── monitoring-config # NAS scrape, NFS probe, ServiceMonitors, alert rules
+        └── apps/*
 ```
 
 The `*-config` layers are split out because they use CRDs installed by the Helm charts. If they were applied in the same batch as the charts, the dry-run would fail before the CRDs existed.
@@ -103,6 +105,8 @@ The `*-config` layers are split out because they use CRDs installed by the Helm 
 | [metrics-server](https://github.com/kubernetes-sigs/metrics-server) | Resource metrics API for `kubectl top` and HPAs; verifies kubelet TLS instead of skipping it |
 | [kubelet-serving-cert-approver](https://github.com/alex1989hu/kubelet-serving-cert-approver) | Approves kubelet serving-certificate CSRs so kubelets present CA-signed certificates |
 | [Intel GPU device plugin](https://github.com/intel/intel-device-plugins-for-kubernetes) | Exposes the nodes' Intel iGPUs (loaded by the Talos `i915` extension) as `gpu.intel.com/i915`, shared by up to two containers, for hardware transcoding |
+| [kube-prometheus-stack](https://github.com/prometheus-community/helm-charts/tree/main/charts/kube-prometheus-stack) | Prometheus, Alertmanager (alerts to Telegram), Grafana with dashboards from git, kube-state-metrics and node-exporter |
+| [blackbox-exporter](https://github.com/prometheus/blackbox_exporter) | Probes the NAS's NFS server from inside the cluster |
 | [nfs-subdir-external-provisioner](https://github.com/kubernetes-sigs/nfs-subdir-external-provisioner) | Dynamic NFS volumes on the NAS |
 
 ### Applications
@@ -161,6 +165,14 @@ Flux applies whatever lands on `main`, so a typo can block a layer and everythin
 3. validates the result with `kubeconform -strict` against the Kubernetes 1.37 schemas, plus the [CRDs-catalog](https://github.com/datreeio/CRDs-catalog) for HelmReleases, IngressRoutes, Certificates and the rest. Unknown fields fail, and so does a kind with no schema.
 
 SOPS-encrypted documents are rendered but not schema-checked, because SOPS also encrypts their `kind` and `apiVersion`. CI never sees the age key.
+
+### Monitoring
+
+Prometheus keeps 15 days of metrics on a 20 GiB Longhorn volume with two replicas and no nightly backup, since losing the history isn't worth copying it to the NAS every night. Alertmanager sends warnings and critical alerts to Telegram; the bot token is a SOPS secret and the chat id lives in `cluster-vars`.
+
+The NAS is monitored too, although it isn't part of the cluster. It runs Debian's `prometheus-node-exporter`, and the `smartmon` timer from `prometheus-node-exporter-collectors` adds SMART data through node-exporter's textfile collector, so one target covers CPU, memory, filesystems (including the mergerfs pool) and disk health. A blackbox probe checks from inside the cluster that NFS accepts connections. Custom alerts cover the NAS (down, NFS unreachable, filesystems full or read-only, SMART failures, bad sectors, hot disks, stale SMART data), Longhorn (degraded or faulted volumes, failed backups, nodes running out of space) and cert-manager (certificates that stopped renewing).
+
+Talos binds kube-controller-manager and kube-scheduler to `127.0.0.1`, and etcd and kube-proxy metrics also stay on localhost, so those targets and their default alerts are disabled until the Talos machine config exposes them.
 
 ### Hardening
 

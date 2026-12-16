@@ -1,0 +1,42 @@
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: blackbox-exporter
+  namespace: flux-system
+spec:
+  interval: 30m
+  targetNamespace: monitoring
+  releaseName: blackbox-exporter
+  chartRef:
+    kind: OCIRepository
+    name: prometheus-blackbox-exporter
+  install:
+    remediation:
+      retries: 3
+  upgrade:
+    remediation:
+      retries: 3
+  values:
+    # A stable Service name for the Probes in monitoring-config.
+    fullnameOverride: blackbox-exporter
+    config:
+      modules:
+        # Is the port open? Used for the NAS's NFS server (2049).
+        tcp_connect:
+          prober: tcp
+          timeout: 5s
+    resources:
+      requests:
+        cpu: 10m
+        memory: 32Mi
+      limits:
+        memory: 64Mi
+    affinity:
+      nodeAffinity:
+        preferredDuringSchedulingIgnoredDuringExecution:
+          - weight: 100
+            preference:
+              matchExpressions:
+                - key: homelab/performance
+                  operator: In
+                  values: [low]

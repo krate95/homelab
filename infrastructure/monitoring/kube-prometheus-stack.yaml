@@ -1,0 +1,282 @@
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: kube-prometheus-stack
+  namespace: flux-system
+spec:
+  interval: 30m
+  targetNamespace: monitoring
+  releaseName: kube-prometheus-stack
+  chartRef:
+    kind: OCIRepository
+    name: kube-prometheus-stack
+  # The first install creates the CRDs, the Prometheus volume and the
+  # admission webhook certificates.
+  timeout: 15m
+  install:
+    crds: Create
+    remediation:
+      retries: 3
+  upgrade:
+    # Helm never upgrades CRDs on its own; Flux replaces them on chart upgrades.
+    crds: CreateReplace
+    remediation:
+      retries: 3
+  values:
+    # Talos binds kube-controller-manager, kube-scheduler, etcd metrics and
+    # kube-proxy metrics to 127.0.0.1, so Prometheus can't reach them. Scraping
+    # them needs a Talos machine-config change; until then, don't scrape them
+    # or ship their alerts, which would fire forever as "down".
+    kubeControllerManager:
+      enabled: false
+    kubeScheduler:
+      enabled: false
+    kubeEtcd:
+      enabled: false
+    kubeProxy:
+      enabled: false
+    defaultRules:
+      rules:
+        etcd: false
+        kubeControllerManager: false
+        kubeSchedulerAlerting: false
+        kubeSchedulerRecording: false
+        kubeProxy: false
+        windows: false
+
+    kubelet:
+      serviceMonitor:
+        # Kubelets serve certificates signed by the cluster CA (Talos
+        # rotate-server-certificates + kubelet-serving-cert-approver), so verify
+        # them like metrics-server does instead of skipping verification.
+        tlsConfig:
+          insecureSkipVerify: false
+          ca:
+            configMap:
+              name: kube-root-ca.crt
+              key: ca.crt
+
+    alertmanager:
+      config:
+        global:
+          resolve_timeout: 5m
+        route:
+          receiver: telegram
+          group_by: [alertname, namespace]
+          group_wait: 30s
+          group_interval: 5m
+          repeat_interval: 12h
+          routes:
+            # Watchdog always fires to prove the pipeline works; InfoInhibitor
+            # only exists to mute info alerts. Neither should reach the phone.
+            - receiver: "null"
+              matchers:
+                - alertname =~ "Watchdog|InfoInhibitor"
+            - receiver: "null"
+              matchers:
+                - severity = "info"
+        inhibit_rules:
+          # A critical alert mutes the warning of the same alert and namespace.
+          - source_matchers:
+              - severity = "critical"
+            target_matchers:
+              - severity =~ "warning|info"
+            equal: [alertname, namespace]
+          - source_matchers:
+              - alertname = "InfoInhibitor"
+            target_matchers:
+              - severity = "info"
+            equal: [namespace]
+        receivers:
+          - name: "null"
+          - name: telegram
+            telegram_configs:
+              - bot_token_file: /etc/alertmanager/secrets/alertmanager-telegram/bot-token
+                # From cluster-vars; unquoted so it stays a number after substitution.
+                chat_id: ${TELEGRAM_CHAT_ID}
+                parse_mode: HTML
+                send_resolved: true
+      alertmanagerSpec:
+        secrets:
+          - alertmanager-telegram
+        # Silences and the notification log survive restarts. Disposable, so
+        # no nightly backup.
+        storage:
+          volumeClaimTemplate:
+            metadata:
+              labels:
+                recurring-job.longhorn.io/source: enabled
+                recurring-job-group.longhorn.io/no-backup: enabled
+            spec:
+              storageClassName: longhorn-rwo-retain
+              accessModes: [ReadWriteOnce]
+              resources:
+                requests:
+                  storage: 1Gi
+        resources:
+          requests:
+            cpu: 10m
+            memory: 64Mi
+          limits:
+            memory: 128Mi
+        affinity:
+          nodeAffinity:
+            preferredDuringSchedulingIgnoredDuringExecution:
+              - weight: 100
+                preference:
+                  matchExpressions:
+                    - key: homelab/performance
+                      operator: In
+                      values: [low]
+
+    prometheus:
+      prometheusSpec:
+        retention: 15d
+        # Stop before the volume fills: the oldest blocks go first.
+        retentionSize: 17GB
+        # Pick up every ServiceMonitor, PodMonitor, Probe, ScrapeConfig and
+        # PrometheusRule in the cluster, not only the ones labelled for this
+        # Helm release (monitoring-config and future apps add their own).
+        serviceMonitorSelectorNilUsesHelmValues: false
+        podMonitorSelectorNilUsesHelmValues: false
+        probeSelectorNilUsesHelmValues: false
+        scrapeConfigSelectorNilUsesHelmValues: false
+        ruleSelectorNilUsesHelmValues: false
+        # Two Longhorn replicas like any other volume, but no nightly backup:
+        # losing the metrics history isn't worth 20 GiB on the NAS every night.
+        storageSpec:
+          volumeClaimTemplate:
+            metadata:
+              labels:
+                recurring-job.longhorn.io/source: enabled
+                recurring-job-group.longhorn.io/no-backup: enabled
+            spec:
+              storageClassName: longhorn-rwo-retain
+              accessModes: [ReadWriteOnce]
+              resources:
+                requests:
+                  storage: 20Gi
+        resources:
+          requests:
+            cpu: 200m
+            memory: 1Gi
+          limits:
+            memory: 3Gi
+        affinity:
+          nodeAffinity:
+            preferredDuringSchedulingIgnoredDuringExecution:
+              - weight: 100
+                preference:
+                  matchExpressions:
+                    - key: homelab/performance
+                      operator: In
+                      values: [high]
+
+    prometheusOperator:
+      resources:
+        requests:
+          cpu: 50m
+          memory: 64Mi
+        limits:
+          memory: 256Mi
+      affinity:
+        nodeAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              preference:
+                matchExpressions:
+                  - key: homelab/performance
+                    operator: In
+                    values: [low]
+
+    kube-state-metrics:
+      resources:
+        requests:
+          cpu: 20m
+          memory: 64Mi
+        limits:
+          memory: 256Mi
+      affinity:
+        nodeAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              preference:
+                matchExpressions:
+                  - key: homelab/performance
+                    operator: In
+                    values: [low]
+
+    prometheus-node-exporter:
+      resources:
+        requests:
+          cpu: 20m
+          memory: 32Mi
+        limits:
+          memory: 64Mi
+
+    grafana:
+      admin:
+        existingSecret: grafana-admin
+        userKey: admin-user
+        passwordKey: admin-password
+      # Dashboards and data sources are provisioned from git, so Grafana keeps
+      # no state worth a volume.
+      persistence:
+        enabled: false
+      grafana.ini:
+        server:
+          root_url: https://grafana.${BASE_DOMAIN}
+        analytics:
+          check_for_updates: false
+          reporting_enabled: false
+      ingress:
+        enabled: true
+        ingressClassName: traefik
+        annotations:
+          traefik.ingress.kubernetes.io/router.middlewares: traefik-local-only@kubernetescrd
+        hosts:
+          - grafana.${BASE_DOMAIN}
+      # Community dashboards, downloaded from grafana.com when Grafana starts.
+      dashboardProviders:
+        dashboardproviders.yaml:
+          apiVersion: 1
+          providers:
+            - name: homelab
+              orgId: 1
+              folder: Homelab
+              type: file
+              disableDeletion: true
+              editable: false
+              options:
+                path: /var/lib/grafana/dashboards/homelab
+      dashboards:
+        homelab:
+          # Nodes and the NAS (pick the "nas" job in the dashboard).
+          node-exporter-full:
+            gnetId: 1860
+            revision: 46
+            datasource: Prometheus
+          # The NAS disks, from the Debian smartmon textfile collector.
+          smart:
+            gnetId: 10530
+            revision: 7
+            datasource: Prometheus
+          longhorn:
+            gnetId: 13032
+            revision: 6
+            datasource: Prometheus
+      resources:
+        requests:
+          cpu: 50m
+          memory: 256Mi
+        limits:
+          memory: 512Mi
+      affinity:
+        nodeAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              preference:
+                matchExpressions:
+                  - key: homelab/performance
+                    operator: In
+                    values: [medium]
