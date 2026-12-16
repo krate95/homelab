@@ -1,0 +1,44 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: adguard
+  namespace: monitoring
+spec:
+  groups:
+    - name: adguard
+      rules:
+        - alert: AdGuardDNSUnreachable
+          expr: probe_success{job="adguard-dns"} == 0
+          for: 1m
+          labels:
+            severity: critical
+          annotations:
+            summary: AdGuard isn't answering DNS queries.
+            description: Its MetalLB IP has failed real DNS lookups for a minute. The house, and the nodes' first resolver, have no ad-blocking DNS; the nodes fall back to the router.
+
+        - alert: AdGuardReplicaDown
+          expr: adguard_running == 0
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: "AdGuard replica {{ $labels.server }} isn't running."
+            description: The exporter can't get its status. DNS keeps working on the other replica, but updates and node reboots would now cut it.
+
+        - alert: AdGuardProtectionDisabled
+          expr: adguard_protection_enabled == 0
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Filtering is off on {{ $labels.server }}."
+            description: AdGuard answers queries but blocks nothing. Pausing protection in the web UI only affects one replica and lasts until it restarts.
+
+        - alert: AdGuardExporterDown
+          expr: up{job="adguard-exporter"} == 0
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: adguard-exporter isn't being scraped.
+            description: The AdGuard dashboard and the replica and protection alerts have no data. The DNS probe still works.
