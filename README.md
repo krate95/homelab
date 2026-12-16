@@ -114,7 +114,7 @@ The `*-config` layers are split out because they use CRDs installed by the Helm 
 
 | App | What it does |
 |---|---|
-| [AdGuard Home](https://adguard.com/adguard-home.html) | Network-wide DNS and ad blocking, exposed on a dedicated MetalLB IP |
+| [AdGuard Home](https://adguard.com/adguard-home.html) | Network-wide DNS and ad blocking, exposed on a dedicated MetalLB IP; two replicas on different nodes and a PodDisruptionBudget, so updates and node reboots don't cut DNS |
 | [Forgejo](https://forgejo.org/) + runner | Self-hosted Git forge with CI (Docker-in-Docker runner); Git over SSH through a Traefik TCP entrypoint |
 | [Homepage](https://gethomepage.dev/) | Dashboard with Kubernetes, Proxmox and openmediavault widgets |
 | [n8n](https://n8n.io/) | Workflow automation, integrated with Miniflux |

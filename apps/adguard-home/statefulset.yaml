@@ -7,8 +7,20 @@ metadata:
     app: adguard
 spec:
   serviceName: adguard
-  replicas: 1
+  # Two replicas on different nodes (see the anti-affinity below), so a node
+  # reboot or an update never leaves the house without DNS. With MetalLB L2 and
+  # externalTrafficPolicy: Local only one node announces the IP: the LAN talks
+  # to that replica, and MetalLB moves the IP when it goes away. Each replica
+  # keeps its own query log and stats; both copy the same config from the
+  # Secret at start, so settings changed in the web UI don't last.
+  replicas: 2
   podManagementPolicy: Parallel
+  # One pod at a time, and only once the previous one is Ready again.
+  updateStrategy:
+    type: RollingUpdate
+  # Give MetalLB time to move the IP to a ready replica before the next one
+  # restarts.
+  minReadySeconds: 10
   selector:
     matchLabels:
       app: adguard
