@@ -47,6 +47,11 @@ spec:
       rules:
         kubeProxy: false
         windows: false
+      disabled:
+        # Fires when the pods' CPU requests wouldn't fit on the remaining nodes
+        # if the largest one went down. On three uneven nodes that is accepted
+        # on purpose: losing the big node may leave some pods pending.
+        KubeCPUOvercommit: true
 
     kubelet:
       serviceMonitor:
