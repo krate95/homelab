@@ -19,7 +19,7 @@ spec:
         kind: HelmRepository
         name: external-dns
         namespace: flux-system
-      version: "1.*"
+      version: "1.24.0"
       interval: 10m
   values:
     priorityClassName: homelab-critical
