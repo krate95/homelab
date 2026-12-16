@@ -4,7 +4,9 @@ resources:
   - scrape-nas.yaml
   - scrape-etcd.yaml
   - probe-nas-nfs.yaml
+  - probe-adguard-dns.yaml
   - servicemonitors.yaml
   - rules-nas.yaml
   - rules-longhorn.yaml
   - rules-cert-manager.yaml
+  - rules-adguard.yaml

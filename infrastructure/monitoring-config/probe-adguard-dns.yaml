@@ -1,0 +1,20 @@
+# Asks AdGuard's MetalLB IP for a real DNS answer. From inside the cluster
+# kube-proxy sends this to any ready replica, so it checks that DNS is being
+# served, not which node MetalLB announces the IP from.
+apiVersion: monitoring.coreos.com/v1
+kind: Probe
+metadata:
+  name: adguard-dns
+  namespace: monitoring
+spec:
+  jobName: adguard-dns
+  interval: 30s
+  module: dns_a
+  prober:
+    url: blackbox-exporter.monitoring.svc:9115
+  targets:
+    staticConfig:
+      static:
+        - ${ADGUARD_LB_IP}:53
+      labels:
+        instance: adguard
