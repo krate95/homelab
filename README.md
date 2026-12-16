@@ -220,7 +220,8 @@ This repository was built with the help of AI tools. AI wrote the documentation 
 
 ## Roadmap
 
-- [ ] Monitoring stack (Prometheus, Grafana, alerting)
+- [x] Monitoring stack (Prometheus, Grafana, alerting)
+- [ ] Scrape the control plane (kube-controller-manager, kube-scheduler, etcd, kube-proxy): expose their metrics in the Talos machine config
 - [ ] Network policies (requires moving the CNI from Flannel to Cilium)
 - [ ] Renovate for automated image and chart updates
 - [x] CI that validates manifests (`kustomize build` + `kubeconform`) on every push
