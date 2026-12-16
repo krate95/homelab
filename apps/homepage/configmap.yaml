@@ -142,10 +142,6 @@ data:
             href: https://couchdb-obsidian.${BASE_DOMAIN}/_utils/
             description: Sincronizacion de Obsidian (LiveSync)
             icon: sh-couchdb.webp
-        - Nginx Proxy Manager:
-            href: https://npm.${BASE_DOMAIN}
-            description: Proxy anterior (temporal)
-            icon: sh-nginx-proxy-manager.webp
 
     - Servers:
         - Tecnospren:
