@@ -107,6 +107,10 @@ spec:
               value: bge-m3
             - name: PAPERLESS_AI_LLM_CONTEXT_SIZE
               value: "8192"
+            # Suggested titles, tags and names in Spanish, whatever the UI language.
+            # A code from Django's LANGUAGES: "es-es" becomes "Spanish" in the prompt.
+            - name: PAPERLESS_AI_LLM_OUTPUT_LANGUAGE
+              value: es-es
             # The Mac mini can take minutes on long documents.
             - name: PAPERLESS_AI_LLM_REQUEST_TIMEOUT
               value: "300"
