@@ -260,7 +260,12 @@ spec:
           smart:
             gnetId: 10530
             revision: 7
-            datasource: Prometheus
+            # Replace the dashboard's ${DS_PROMETHEUS} input with the data
+            # source uid; the plain string form only rewrites one-line
+            # "datasource" fields, and this dashboard uses {type, uid} objects.
+            datasource:
+              - name: DS_PROMETHEUS
+                value: prometheus
           longhorn:
             gnetId: 13032
             revision: 6
