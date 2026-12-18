@@ -84,6 +84,37 @@
       "groupName": "flux"
     },
     {
+      "description": "Wait before proposing a release, longer for bigger jumps: most broken releases get a fix within days",
+      "matchUpdateTypes": [
+        "patch"
+      ],
+      "minimumReleaseAge": "3 days"
+    },
+    {
+      "matchUpdateTypes": [
+        "minor"
+      ],
+      "minimumReleaseAge": "7 days"
+    },
+    {
+      "matchUpdateTypes": [
+        "major"
+      ],
+      "minimumReleaseAge": "14 days"
+    },
+    {
+      "description": "GHCR, Forgejo's registry and quay.io give no release date, and without one Renovate would never propose their updates: these get no wait",
+      "matchDatasources": [
+        "docker"
+      ],
+      "matchPackageNames": [
+        "ghcr.io/**",
+        "data.forgejo.org/**",
+        "quay.io/**"
+      ],
+      "minimumReleaseAgeBehaviour": "timestamp-optional"
+    },
+    {
       "description": "n8n publishes its betas with plain version numbers; wait until a release has been out for two weeks, by which time it is usually the stable one",
       "matchPackageNames": [
         "n8nio/n8n"
