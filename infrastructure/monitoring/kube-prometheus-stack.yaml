@@ -56,6 +56,9 @@ spec:
         # node.
         KubeCPUOvercommit: true
         KubeMemoryOvercommit: true
+        # Set off by the short-lived certificates talosctl uses; replaced by
+        # monitoring-config/rules-apiserver-certs.yaml.
+        KubeClientCertificateExpiration: true
 
     kubelet:
       serviceMonitor:
