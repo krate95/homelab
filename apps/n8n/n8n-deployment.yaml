@@ -89,7 +89,7 @@ spec:
               value: https://n8n.${BASE_DOMAIN}/
             - name: N8N_PORT
               value: "5678"
-          image: n8nio/n8n:2.36.8
+          image: n8nio/n8n:3.7.4
           imagePullPolicy: IfNotPresent
           name: n8n
           ports:
