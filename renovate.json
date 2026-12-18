@@ -76,6 +76,13 @@
       "groupName": "immich"
     },
     {
+      "description": "Immich publishes both images with the same tags, but the machine-learning repository has too many tags for Renovate to list: look up the server's tags for it",
+      "matchPackageNames": [
+        "ghcr.io/immich-app/immich-machine-learning"
+      ],
+      "overridePackageName": "ghcr.io/immich-app/immich-server"
+    },
+    {
       "description": "Flux components, its CI action and the CLI move together",
       "matchPackageNames": [
         "fluxcd/flux2",
