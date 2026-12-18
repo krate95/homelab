@@ -51,7 +51,7 @@ spec:
       containers:
         - name: immich-server
           # Same version as immich-machine-learning: upgrade them together.
-          image: ghcr.io/immich-app/immich-server:v3.4.2
+          image: ghcr.io/immich-app/immich-server:v3.4.3
           imagePullPolicy: IfNotPresent
           securityContext:
             allowPrivilegeEscalation: false
