@@ -30,3 +30,8 @@ spec:
       storageOverProvisioningPercentage: 100
       storageMinimalAvailablePercentage: 25
       storageReservedPercentageForDefaultDisk: 20
+      # After a Longhorn upgrade, move each volume to the new engine on its own,
+      # live and one volume per node at a time. With 0 (the default) volumes
+      # stay on the old engine until upgraded by hand, which blocks the next
+      # Longhorn upgrade.
+      concurrentAutomaticEngineUpgradePerNodeLimit: 1
