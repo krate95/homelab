@@ -12,7 +12,7 @@ spec:
       sourceRef:
         kind: HelmRepository
         name: longhorn-repo
-      version: 1.11.3
+      version: 1.12.2
   values:
     persistence:
       defaultClass: false
