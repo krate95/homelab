@@ -18,4 +18,19 @@ spec:
   targets:
     staticConfig:
       static:
-        - https://dawarich registry forge home immich it-tools libreta longhorn-talos miniflux grafana n8n norish omni-tools speedtest paperless search.${BASE_DOMAIN}/
+        - https://dawarich.${BASE_DOMAIN}/
+        - https://registry.${BASE_DOMAIN}/
+        - https://forge.${BASE_DOMAIN}/
+        - https://home.${BASE_DOMAIN}/
+        - https://immich.${BASE_DOMAIN}/
+        - https://it-tools.${BASE_DOMAIN}/
+        - https://libreta.${BASE_DOMAIN}/
+        - https://longhorn-talos.${BASE_DOMAIN}/
+        - https://miniflux.${BASE_DOMAIN}/
+        - https://grafana.${BASE_DOMAIN}/
+        - https://n8n.${BASE_DOMAIN}/
+        - https://norish.${BASE_DOMAIN}/
+        - https://omni-tools.${BASE_DOMAIN}/
+        - https://speedtest.${BASE_DOMAIN}/
+        - https://paperless.${BASE_DOMAIN}/
+        - https://search.${BASE_DOMAIN}/
