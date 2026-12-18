@@ -1,0 +1,25 @@
+# Alerts on the http-services Probe. Flux substitution is off for this file:
+# label_replace needs its capture group reference.
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: http-services
+  namespace: monitoring
+  annotations:
+    kustomize.toolkit.fluxcd.io/substitute: disabled
+spec:
+  groups:
+    - name: http-services
+      rules:
+        - alert: ServiceDown
+          # Five failed minutes rides out a rolling restart.
+          expr: label_replace(probe_success{job="http-services"}, "service", "$1", "instance", "https://([^.]+)[.].*") == 0
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: "{{ $labels.service }} isn't answering its web page."
+            description: >-
+              It gives an error, a timeout or an invalid certificate
+              (HTTP {{ with printf "probe_http_status_code{instance=%q}" $labels.instance | query }}{{ . | first | value }}{{ end }}).
+              If it was just updated, check the pod's logs and roll back the commit.

@@ -1,0 +1,21 @@
+# Requests the front page of every web app in the cluster through Traefik, the
+# way a browser on the LAN does. A pod can be Running and Ready while the app
+# answers 502 or 500 (a failed migration, a broken config after an update);
+# this catches that. The apps outside the cluster (external-services) aren't
+# probed: their updates don't go through this repo.
+apiVersion: monitoring.coreos.com/v1
+kind: Probe
+metadata:
+  name: http-services
+  namespace: monitoring
+spec:
+  jobName: http-services
+  interval: 60s
+  scrapeTimeout: 15s
+  module: http_2xx
+  prober:
+    url: blackbox-exporter.monitoring.svc:9115
+  targets:
+    staticConfig:
+      static:
+        - https://dawarich registry forge home immich it-tools libreta longhorn-talos miniflux grafana n8n norish omni-tools speedtest paperless search.${BASE_DOMAIN}/

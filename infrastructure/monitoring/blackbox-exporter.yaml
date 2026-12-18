@@ -25,6 +25,14 @@ spec:
         tcp_connect:
           prober: tcp
           timeout: 5s
+        # Does the web app answer? Used for every ingress in the cluster:
+        # follows the redirect to the login page and wants a 2xx over valid TLS.
+        http_2xx:
+          prober: http
+          timeout: 10s
+          http:
+            preferred_ip_protocol: ip4
+            follow_redirects: true
         # Does the DNS server answer a real query? Used for AdGuard.
         dns_a:
           prober: dns
