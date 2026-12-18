@@ -42,7 +42,7 @@ spec:
                       - medium
       containers:
         - name: norish
-          image: norishapp/norish:v0.26.1-beta
+          image: norishapp/norish:v0.28.0-beta
           imagePullPolicy: IfNotPresent
           # Root filesystem left writable: it is not documented where Next.js and
           # yt-dlp write at runtime. Worth trying readOnlyRootFilesystem later.
