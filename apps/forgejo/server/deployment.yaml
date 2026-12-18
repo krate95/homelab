@@ -50,7 +50,7 @@ spec:
               name: forgejo-config
       containers:
         - name: forgejo
-          image: data.forgejo.org/forgejo/forgejo:17.0.3-rootless
+          image: data.forgejo.org/forgejo/forgejo:17.0.4-rootless
           imagePullPolicy: IfNotPresent
           envFrom:
             - configMapRef:
