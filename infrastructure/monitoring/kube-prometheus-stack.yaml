@@ -70,7 +70,32 @@ spec:
               key: ca.crt
 
     alertmanager:
+      # Short Telegram messages: what, where, since when. The default template
+      # dumps every label plus a link to the in-cluster Prometheus.
+      templateFiles:
+        telegram.tmpl: |
+          {{/* Telegram message (parse_mode HTML). No template variables: Flux substitution would eat them. */}}
+          {{ define "telegram.icon" }}{{ if eq .Status "resolved" }}✅{{ else if eq .Labels.severity "critical" }}🔴{{ else }}🟠{{ end }}{{ end }}
+
+          {{ define "telegram.where" }}{{ with .Labels.pod }}pod: {{ . | html }} · {{ end }}{{ with .Labels.container }}container: {{ . | html }} · {{ end }}{{ with .Labels.deployment }}deployment: {{ . | html }} · {{ end }}{{ with .Labels.statefulset }}statefulset: {{ . | html }} · {{ end }}{{ with .Labels.daemonset }}daemonset: {{ . | html }} · {{ end }}{{ with .Labels.job_name }}job: {{ . | html }} · {{ end }}{{ with .Labels.persistentvolumeclaim }}pvc: {{ . | html }} · {{ end }}{{ with .Labels.node }}node: {{ . | html }} · {{ end }}{{ if and .Labels.instance (ne .Labels.job "kube-state-metrics") }}instance: {{ .Labels.instance | html }} · {{ end }}{{ end }}
+
+          {{ define "telegram.alert" -}}
+          {{ template "telegram.icon" . }} <b>{{ .Labels.alertname | html }}</b>{{ with .Labels.namespace }} · {{ . | html }}{{ end }}{{ if eq .Status "resolved" }} (resuelta){{ end }}
+          {{- if ne .Status "resolved" }}{{ with .Annotations.summary }}
+          <i>{{ . | html }}</i>{{ end }}{{ with .Annotations.description }}
+          {{ reReplaceAll " on cluster [^ ]*[.]?" "" . | html }}{{ end }}{{ end }}
+          {{ template "telegram.where" . }}{{ if eq .Status "resolved" }}duró {{ humanizeDuration (.EndsAt.Sub .StartsAt).Seconds }}{{ else }}desde {{ (.StartsAt | tz "Europe/Madrid").Format "02/01 15:04" }}{{ with .Annotations.runbook_url }} · <a href="{{ . }}">runbook</a>{{ end }}{{ end }}
+          {{- end }}
+
+          {{ define "telegram.homelab" -}}
+          {{ range .Alerts.Firing }}{{ template "telegram.alert" . }}
+
+          {{ end }}{{ range .Alerts.Resolved }}{{ template "telegram.alert" . }}
+
+          {{ end }}{{- end }}
       config:
+        templates:
+          - /etc/alertmanager/config/*.tmpl
         global:
           resolve_timeout: 5m
         route:
@@ -109,6 +134,7 @@ spec:
                 chat_id: ${TELEGRAM_CHAT_ID}
                 parse_mode: HTML
                 send_resolved: true
+                message: '{{ template "telegram.homelab" . }}'
       alertmanagerSpec:
         secrets:
           - alertmanager-telegram
