@@ -42,7 +42,7 @@ spec:
                       - high
       containers:
         - name: dawarich-app
-          image: freikin/dawarich:1.15.3
+          image: freikin/dawarich:1.25.0
           imagePullPolicy: IfNotPresent
           securityContext:
             allowPrivilegeEscalation: false
@@ -105,7 +105,7 @@ spec:
               mountPath: /var/app/storage
 
         - name: dawarich-sidekiq
-          image: freikin/dawarich:1.15.3
+          image: freikin/dawarich:1.25.0
           imagePullPolicy: IfNotPresent
           securityContext:
             allowPrivilegeEscalation: false
