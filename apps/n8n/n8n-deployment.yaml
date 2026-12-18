@@ -83,10 +83,17 @@ spec:
               value: https
             - name: N8N_HOST
               value: n8n.${BASE_DOMAIN}
-            - name: N8N_SECURE_COOKIEDITOR_BASE_URL
+            - name: N8N_EDITOR_BASE_URL
               value: https://n8n.${BASE_DOMAIN}
-            - name: WEBHOOK_URL
+            # Base URL of test and production webhooks (WEBHOOK_URL is deprecated).
+            - name: N8N_WEBHOOK_URL
               value: https://n8n.${BASE_DOMAIN}/
+            # No telemetry or version checks: AdGuard blocks those hosts anyway,
+            # and every attempt logged an ECONNREFUSED stack trace.
+            - name: N8N_DIAGNOSTICS_ENABLED
+              value: "false"
+            - name: N8N_VERSION_NOTIFICATIONS_ENABLED
+              value: "false"
             - name: N8N_PORT
               value: "5678"
           image: n8nio/n8n:3.7.4
