@@ -112,10 +112,21 @@ spec:
             capabilities:
               drop:
                 - ALL
+          # Start Sidekiq only once the web container has run the migrations.
+          # Otherwise its jobs hold locks on the tables a migration needs, the
+          # migration hits its lock timeout and the web container crash-loops
+          # (Dawarich 1.25.0). The liveness probe's pgrep matches this loop too.
           command:
-            - sidekiq-entrypoint.sh
+            - sh
+            - -c
           args:
-            - sidekiq
+            - |
+              cd /var/app
+              until env -u BUNDLE_PATH -u BUNDLE_BIN bundle exec rails runner "exit(ActiveRecord::Base.connection_pool.migration_context.needs_migration? ? 1 : 0)"; do
+                echo "Waiting for the web container to run the database migrations..."
+                sleep 15
+              done
+              exec sidekiq-entrypoint.sh sidekiq
           envFrom:
             - configMapRef:
                 name: dawarich-config
