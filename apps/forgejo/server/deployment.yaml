@@ -34,20 +34,11 @@ spec:
                     values:
                       - medium
               weight: 100
+      # fsGroup gives the git group the Longhorn volumes, which is all the
+      # config volume needs: no root init container to chown it.
       securityContext:
         fsGroup: 1000
-      initContainers:
-        - name: fix-permissions
-          image: busybox:1.38
-          command:
-            - "sh"
-            - "-c"
-            - "chown -R 1000:1000 /etc/gitea"
-          securityContext:
-            runAsUser: 0
-          volumeMounts:
-            - mountPath: /etc/gitea
-              name: forgejo-config
+        fsGroupChangePolicy: OnRootMismatch
       containers:
         - name: forgejo
           image: data.forgejo.org/forgejo/forgejo:17.0.4-rootless
