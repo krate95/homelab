@@ -11,3 +11,4 @@ resources:
   - rules-cert-manager.yaml
   - rules-adguard.yaml
   - rules-apiserver-certs.yaml
+  - rules-flux.yaml
