@@ -10,3 +10,4 @@ resources:
   - rules-longhorn.yaml
   - rules-cert-manager.yaml
   - rules-adguard.yaml
+  - rules-apiserver-certs.yaml
