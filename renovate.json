@@ -122,11 +122,72 @@
       "minimumReleaseAgeBehaviour": "timestamp-optional"
     },
     {
+      "description": "SearXNG tags end in the commit hash (2026.9.29-f5035873a); without this, Renovate reads the hash as part of the variant and never finds a newer tag",
+      "matchPackageNames": [
+        "searxng/searxng"
+      ],
+      "versioning": "regex:^(?<major>\\d{4})\\.(?<minor>\\d+)\\.(?<patch>\\d+)-[0-9a-f]+$"
+    },
+    {
+      "description": "Merge without review what holds no data and is fixed by reverting: CI tools, Renovate itself, stateless web tools, exporters and job images. It merges once CI passes, on weekday daytime hours so a breakage is noticed",
+      "matchPackageNames": [
+        "actions/checkout",
+        "kubernetes-sigs/kustomize",
+        "yannh/kubeconform",
+        "ghcr.io/renovatebot/renovate",
+        "corentinth/it-tools",
+        "iib0011/omni-tools",
+        "openspeedtest/latest",
+        "ghcr.io/henrywhitaker3/adguard-exporter",
+        "ghcr.io/alex1989hu/kubelet-serving-cert-approver",
+        "metrics-server",
+        "ghcr.io/prometheus-community/charts/prometheus-blackbox-exporter",
+        "alpine/k8s",
+        "busybox"
+      ],
+      "matchUpdateTypes": [
+        "minor",
+        "patch",
+        "digest"
+      ],
+      "automerge": true,
+      "addLabels": [
+        "automerge"
+      ]
+    },
+    {
+      "description": "Patch releases only for these: their minor releases may change the config format (homepage, searxng), restart a queue other apps use (valkey, redis), or touch the world (minecraft)",
+      "matchPackageNames": [
+        "ghcr.io/gethomepage/homepage",
+        "searxng/searxng",
+        "valkey/valkey",
+        "docker.io/valkey/valkey",
+        "redis",
+        "itzg/minecraft-server",
+        "itzg/mc-backup",
+        "intel/intel-gpu-plugin",
+        "registry"
+      ],
+      "matchUpdateTypes": [
+        "patch",
+        "digest"
+      ],
+      "automerge": true,
+      "addLabels": [
+        "automerge"
+      ]
+    },
+    {
       "description": "n8n publishes its betas with plain version numbers; wait until a release has been out for two weeks, by which time it is usually the stable one",
       "matchPackageNames": [
         "n8nio/n8n"
       ],
       "minimumReleaseAge": "14 days"
     }
+  ],
+  "timezone": "Europe/Madrid",
+  "platformAutomerge": false,
+  "automergeSchedule": [
+    "* 9-20 * * 1-5"
   ]
 }
