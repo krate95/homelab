@@ -23,6 +23,10 @@ spec:
   values:
     crds:
       enabled: true
+    # Only L2 announcements are used. From 0.16 the chart deploys frr-k8s
+    # (a BGP daemon with its own DaemonSet, CRDs and webhook) unless this is off.
+    frrk8s:
+      enabled: false
     controller:
       priorityClassName: homelab-critical
       resources:

@@ -44,7 +44,7 @@ spec:
                       - high
       containers:
         - name: minecraft
-          image: itzg/minecraft-server:2026.11.0-java25
+          image: itzg/minecraft-server:2026.12.0-java25
           imagePullPolicy: IfNotPresent
           securityContext:
             allowPrivilegeEscalation: false
@@ -119,7 +119,7 @@ spec:
 
         # Pauses autosave over RCON, tars /data to the NAS and prunes old archives.
         - name: backup
-          image: itzg/mc-backup:2026.11.0
+          image: itzg/mc-backup:2026.12.2
           imagePullPolicy: IfNotPresent
           securityContext:
             allowPrivilegeEscalation: false
