@@ -1,0 +1,35 @@
+# Flux keeps the cluster on the last version that applied. When an update fails
+# (a helm upgrade that errors or times out, a manifest the API rejects, a chart
+# or image source that can't be fetched) the object stays not Ready while the
+# old version keeps running, so nothing else alerts. The readiness comes from
+# kube-state-metrics (customResourceState in kube-prometheus-stack.yaml).
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: flux
+  namespace: monitoring
+spec:
+  groups:
+    - name: flux
+      rules:
+        - alert: FluxReconciliationFailed
+          # Ready=False right after a commit (DependencyNotReady, Progressing)
+          # clears within minutes; 15 minutes means it is stuck.
+          expr: max by (namespace, name, customresource_kind, reason) (gotk_resource_info{ready="False", suspended!="true"}) > 0
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            summary: "{{ $labels.customresource_kind }} {{ $labels.name }} is failing to reconcile ({{ $labels.reason }})."
+            description: The previous version is still running. Check it with flux get all -A and the object's events.
+
+        - alert: FluxReconciliationStuck
+          # Unknown means a reconcile is in progress; Longhorn's upgrade takes a
+          # few minutes, so only a long one is reported.
+          expr: max by (namespace, name, customresource_kind, reason) (gotk_resource_info{ready="Unknown", suspended!="true"}) > 0
+          for: 30m
+          labels:
+            severity: warning
+          annotations:
+            summary: "{{ $labels.customresource_kind }} {{ $labels.name }} has been reconciling for over 30 minutes."
+            description: A helm upgrade or a health check is hanging. Check it with flux get all -A and the object's events.
