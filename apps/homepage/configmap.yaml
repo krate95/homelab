@@ -98,6 +98,10 @@ data:
             href: https://libreta.${BASE_DOMAIN}
             description: Finanzas del hogar
             icon: mdi-cash-multiple
+        - Vaultwarden:
+            href: https://vault.${BASE_DOMAIN}
+            description: Gestor de contraseñas
+            icon: sh-vaultwarden.webp
         - Home Assistant:
             href: https://ha.${BASE_DOMAIN}
             description: Domotica
