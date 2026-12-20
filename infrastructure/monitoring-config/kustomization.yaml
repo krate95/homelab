@@ -15,3 +15,5 @@ resources:
   - rules-apiserver-certs.yaml
   - rules-flux.yaml
   - rules-http-services.yaml
+  - rules-t490s.yaml
+  - dashboard-t490s.yaml

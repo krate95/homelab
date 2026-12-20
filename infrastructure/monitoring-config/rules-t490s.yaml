@@ -1,0 +1,45 @@
+# Alerts on the t490s laptop. No down alert: it is often away or suspended
+# (see scrape-t490s.yaml), and every rule below simply stops while it is.
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: t490s
+  namespace: monitoring
+  annotations:
+    # {{ $value }} and friends must reach Prometheus untouched.
+    kustomize.toolkit.fluxcd.io/substitute: disabled
+spec:
+  groups:
+    - name: t490s
+      rules:
+        # 80% of the design capacity is where Lenovo considers the battery worn.
+        - alert: T490sBatteryWorn
+          expr: |
+            node_power_supply_energy_full{job="t490s",power_supply="BAT0"}
+              / node_power_supply_energy_full_design{job="t490s",power_supply="BAT0"} < 0.8
+          for: 1h
+          labels:
+            severity: warning
+          annotations:
+            summary: "The t490s battery holds {{ $value | humanizePercentage }} of its design capacity."
+            description: Below 80% the battery is considered worn; plan a replacement.
+
+        # coretemp reports crit at 100 °C; sustained 90 °C means dust or a dead fan.
+        - alert: T490sCPUHot
+          expr: max by (instance) (node_hwmon_temp_celsius{job="t490s",chip="platform_coretemp_0"}) > 90
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: "The t490s CPU has been at {{ $value }} °C for 10 minutes."
+            description: Close to the 100 °C limit, where it throttles hard. Check the fan and the air vents.
+
+        # The NVMe reports crit at ~85 °C.
+        - alert: T490sNVMeHot
+          expr: node_hwmon_temp_celsius{job="t490s",chip="nvme_nvme0",sensor="temp1"} > 75
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: "The t490s NVMe has been at {{ $value }} °C for 10 minutes."
+            description: Close to its ~85 °C critical temperature, where it throttles.
