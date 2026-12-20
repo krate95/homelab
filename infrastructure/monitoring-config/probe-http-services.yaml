@@ -34,3 +34,4 @@ spec:
         - https://speedtest.${BASE_DOMAIN}/
         - https://paperless.${BASE_DOMAIN}/
         - https://search.${BASE_DOMAIN}/
+        - https://vault.${BASE_DOMAIN}/
