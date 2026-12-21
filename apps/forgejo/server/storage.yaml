@@ -25,12 +25,14 @@ spec:
     requests:
       storage: 2Gi
 ---
-# Static PVs on the NAS's plain ext4 export: the mergerfs export returns
-# ESTALE on renamed files, which breaks git (config.lock -> config).
+# Static PVs on the NAS's ZFS pool (export /k8s, dataset tank/k8s, a three-way
+# mirror). Never on a mergerfs export: it returned ESTALE on renamed files,
+# which breaks git (config.lock -> config). The PVs and PVCs carry a -zfs
+# suffix because a PV's NFS path and a PVC's volumeName are immutable.
 apiVersion: v1
 kind: PersistentVolume
 metadata:
-  name: pv-forgejo-git-data
+  name: pv-forgejo-git-data-zfs
 spec:
   capacity:
     storage: 20Gi
@@ -45,11 +47,11 @@ spec:
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
-  name: forgejo-git-data
+  name: forgejo-git-data-zfs
   namespace: forgejo
 spec:
   storageClassName: ""
-  volumeName: pv-forgejo-git-data
+  volumeName: pv-forgejo-git-data-zfs
   accessModes:
     - ReadWriteOnce
   resources:
@@ -59,7 +61,7 @@ spec:
 apiVersion: v1
 kind: PersistentVolume
 metadata:
-  name: pv-forgejo-lfs-data
+  name: pv-forgejo-lfs-data-zfs
 spec:
   capacity:
     storage: 10Gi
@@ -74,11 +76,11 @@ spec:
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
-  name: forgejo-lfs-data
+  name: forgejo-lfs-data-zfs
   namespace: forgejo
 spec:
   storageClassName: ""
-  volumeName: pv-forgejo-lfs-data
+  volumeName: pv-forgejo-lfs-data-zfs
   accessModes:
     - ReadWriteOnce
   resources:
