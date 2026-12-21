@@ -168,7 +168,7 @@ spec:
             claimName: paperless-data
         - name: media
           persistentVolumeClaim:
-            claimName: paperless-media
+            claimName: paperless-media-zfs
         - name: consume
           persistentVolumeClaim:
-            claimName: paperless-consume
+            claimName: paperless-consume-zfs
