@@ -43,6 +43,22 @@ spec:
             valid_rcodes: [NOERROR]
             validate_answer_rrs:
               fail_if_not_matches_regexp: [".*\\tIN\\tA\\t.*"]
+        # Does the host answer a ping? Used for the internet (public resolvers)
+        # and for the machines on the LAN.
+        icmp:
+          prober: icmp
+          timeout: 5s
+          icmp:
+            preferred_ip_protocol: ip4
+    # Lets the non-root exporter open an unprivileged ICMP socket, so ping
+    # works with every capability still dropped.
+    podSecurityContext:
+      runAsNonRoot: true
+      seccompProfile:
+        type: RuntimeDefault
+      sysctls:
+        - name: net.ipv4.ping_group_range
+          value: "0 2147483647"
     resources:
       requests:
         cpu: 10m
