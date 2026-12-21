@@ -22,3 +22,4 @@ resources:
   - rules-connection.yaml
   - dashboard-t490s.yaml
   - dashboard-connection.yaml
+  - dashboard-nas.yaml
