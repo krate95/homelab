@@ -94,3 +94,102 @@ spec:
           annotations:
             summary: SMART data from the NAS is over an hour old.
             description: Check prometheus-node-exporter-smartmon.timer on the NAS.
+
+    # ZFS pool "tank" (three-way mirror of the 1 TB disks). The pool state
+    # comes from node-exporter's zfs collector; capacity, per-disk errors and
+    # scrub results come from textfiles that prometheus-zfs.timer on the NAS
+    # writes every 5 minutes (zfs_zpool.sh from prometheus-node-exporter-
+    # collectors and /usr/local/sbin/zpool-estado.py). node_filesystem_* is no
+    # use here: every dataset reports the whole pool's free space.
+    - name: nas-zfs
+      rules:
+        - alert: NASZpoolNotOnline
+          expr: node_zfs_zpool_state{job="nas",state!="online"} == 1
+          for: 1m
+          labels:
+            severity: critical
+          annotations:
+            summary: "ZFS pool {{ $labels.zpool }} on the NAS is {{ $labels.state }}."
+            description: A disk has dropped out or the pool is failing. Run zpool status -P {{ $labels.zpool }} on the NAS and identify the disk by its serial, not by its sdX name.
+
+        - alert: NASZpoolDataErrors
+          expr: zfs_zpool_data_errors{job="nas"} > 0
+          labels:
+            severity: critical
+          annotations:
+            summary: "ZFS pool {{ $labels.zpool }} on the NAS has {{ $value }} permanent data errors."
+            description: ZFS found blocks it could not repair from the other mirror copies. zpool status -v {{ $labels.zpool }} lists the damaged files; restore them from Zerobyte.
+
+        - alert: NASZpoolDiskErrors
+          # The counters only go back to 0 with zpool clear, so this stays
+          # firing until someone has looked at the disk and cleared them.
+          expr: zfs_zpool_vdev_errors{job="nas",vdev_type="disk"} > 0
+          labels:
+            severity: warning
+          annotations:
+            summary: "Disk {{ $labels.vdev }} in ZFS pool {{ $labels.zpool }} has {{ $value }} {{ $labels.type }} errors."
+            description: ZFS repaired them from the other copies, but the disk or its cable is misbehaving. Check its SMART data and cable, then zpool clear {{ $labels.zpool }}.
+
+        - alert: NASZpoolAlmostFull
+          # ZFS slows down noticeably past about 80% full.
+          expr: 1 - zfs_zpool_free_bytes{job="nas"} / zfs_zpool_size_bytes{job="nas"} > 0.80
+          for: 30m
+          labels:
+            severity: warning
+          annotations:
+            summary: "ZFS pool {{ $labels.zpool_name }} on the NAS is {{ $value | humanizePercentage }} full."
+            description: Free space or prune snapshots before it reaches 90%. ZFS performance drops as the pool fills.
+
+        - alert: NASZpoolFull
+          expr: 1 - zfs_zpool_free_bytes{job="nas"} / zfs_zpool_size_bytes{job="nas"} > 0.90
+          for: 10m
+          labels:
+            severity: critical
+          annotations:
+            summary: "ZFS pool {{ $labels.zpool_name }} on the NAS is {{ $value | humanizePercentage }} full."
+            description: Writes will start failing soon, including Longhorn's and Zerobyte's backups.
+
+        - alert: NASZpoolScrubFoundErrors
+          expr: zfs_zpool_scrub_errors{job="nas"} > 0
+          labels:
+            severity: warning
+          annotations:
+            summary: "The last scrub of ZFS pool {{ $labels.zpool }} found {{ $value }} errors."
+            description: Check zpool status -v {{ $labels.zpool }} on the NAS.
+
+        - alert: NASZpoolScrubTooOld
+          # zfs-scrub-weekly@tank.timer runs every Monday, so ten days means
+          # at least one scrub was missed.
+          expr: |
+            zfs_zpool_scrub_end_timestamp_seconds{job="nas"} > 0
+              and time() - zfs_zpool_scrub_end_timestamp_seconds{job="nas"} > 10 * 86400
+          for: 1h
+          labels:
+            severity: warning
+          annotations:
+            summary: "ZFS pool {{ $labels.zpool }} on the NAS hasn't been scrubbed for over 10 days."
+            description: Check zfs-scrub-weekly@{{ $labels.zpool }}.timer on the NAS.
+
+        - alert: NASZpoolNeverScrubbed
+          expr: |
+            zfs_zpool_scrub_end_timestamp_seconds{job="nas"} == 0
+              and zfs_zpool_scrub_running{job="nas"} == 0
+          for: 10d
+          labels:
+            severity: warning
+          annotations:
+            summary: "ZFS pool {{ $labels.zpool }} on the NAS has never finished a scrub."
+            description: Check zfs-scrub-weekly@{{ $labels.zpool }}.timer on the NAS.
+
+        - alert: NASZfsDataStale
+          # prometheus-zfs.timer runs every 5 minutes; an old or missing
+          # timestamp means the ZFS alerts above are looking at old data.
+          expr: |
+            time() - zfs_zpool_estado_run_timestamp_seconds{job="nas"} > 3600
+              or (absent(zfs_zpool_estado_run_timestamp_seconds{job="nas"}) and on() up{job="nas"} == 1)
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            summary: ZFS data from the NAS is over an hour old.
+            description: Check prometheus-zfs.timer and prometheus-zfs.service on the NAS.
