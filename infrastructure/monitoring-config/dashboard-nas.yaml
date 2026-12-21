@@ -1,0 +1,1454 @@
+# NAS disks and space: ZFS pool state, how full each volume is and SMART
+# per disk. Disks are named by serial number, since /dev/sdX changes between
+# reboots. ZFS data comes from prometheus-zfs.timer on the NAS (see
+# rules-nas.yaml). Grafana's sidecar loads every ConfigMap labelled
+# grafana_dashboard=1, from any namespace.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: dashboard-nas
+  namespace: monitoring
+  labels:
+    grafana_dashboard: "1"
+  annotations:
+    # The JSON is taken as is: nothing for Flux to substitute.
+    kustomize.toolkit.fluxcd.io/substitute: disabled
+data:
+  nas.json: |
+    {
+      "uid": "nas",
+      "title": "NAS mentecobre: discos y espacio",
+      "tags": [
+        "homelab",
+        "nas"
+      ],
+      "timezone": "browser",
+      "schemaVersion": 39,
+      "version": 1,
+      "editable": false,
+      "time": {
+        "from": "now-7d",
+        "to": "now"
+      },
+      "refresh": "5m",
+      "panels": [
+        {
+          "type": "stat",
+          "title": "Pool tank",
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "max(node_zfs_zpool_state{job=\"nas\",zpool=\"tank\",state=\"online\"})",
+              "instant": true,
+              "range": false
+            }
+          ],
+          "options": {
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ]
+            },
+            "colorMode": "background",
+            "graphMode": "none",
+            "textMode": "value"
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "none",
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "red",
+                    "value": null
+                  },
+                  {
+                    "color": "green",
+                    "value": 1
+                  }
+                ]
+              },
+              "mappings": [
+                {
+                  "type": "value",
+                  "options": {
+                    "1": {
+                      "text": "ONLINE",
+                      "color": "green",
+                      "index": 0
+                    },
+                    "0": {
+                      "text": "PROBLEMA",
+                      "color": "red",
+                      "index": 1
+                    }
+                  }
+                }
+              ]
+            },
+            "overrides": []
+          },
+          "description": "Estado del pool según ZFS. Si no es ONLINE: zpool status -P tank en el NAS.",
+          "id": 1,
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "x": 0,
+            "y": 0,
+            "w": 4,
+            "h": 4
+          }
+        },
+        {
+          "type": "stat",
+          "title": "Pool ocupado",
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "1 - zfs_zpool_free_bytes{job=\"nas\",zpool_name=\"tank\"} / zfs_zpool_size_bytes{job=\"nas\",zpool_name=\"tank\"}",
+              "instant": true,
+              "range": false
+            }
+          ],
+          "options": {
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ]
+            },
+            "colorMode": "background",
+            "graphMode": "none",
+            "textMode": "value"
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "percentunit",
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "green",
+                    "value": null
+                  },
+                  {
+                    "color": "orange",
+                    "value": 0.8
+                  },
+                  {
+                    "color": "red",
+                    "value": 0.9
+                  }
+                ]
+              },
+              "mappings": []
+            },
+            "overrides": []
+          },
+          "description": "ZFS va más lento por encima del 80 %. Alertas al 80 % y al 90 %.",
+          "id": 2,
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "x": 4,
+            "y": 0,
+            "w": 4,
+            "h": 4
+          }
+        },
+        {
+          "type": "stat",
+          "title": "Discos con aviso SMART",
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "count(smartmon_device_smart_healthy{job=\"nas\"} == 0 or smartmon_current_pending_sector_raw_value{job=\"nas\"} > 0 or smartmon_offline_uncorrectable_raw_value{job=\"nas\"} > 0) or vector(0)",
+              "instant": true,
+              "range": false
+            }
+          ],
+          "options": {
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ]
+            },
+            "colorMode": "background",
+            "graphMode": "none",
+            "textMode": "value"
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "none",
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "green",
+                    "value": null
+                  },
+                  {
+                    "color": "red",
+                    "value": 1
+                  }
+                ]
+              },
+              "mappings": []
+            },
+            "overrides": []
+          },
+          "description": "Discos con SMART en fallo, sectores pendientes o incorregibles. Detalle en la tabla de discos.",
+          "id": 3,
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "x": 8,
+            "y": 0,
+            "w": 4,
+            "h": 4
+          }
+        },
+        {
+          "type": "stat",
+          "title": "Errores ZFS",
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "sum(zfs_zpool_vdev_errors{job=\"nas\",vdev_type=\"disk\"}) + sum(zfs_zpool_data_errors{job=\"nas\"})",
+              "instant": true,
+              "range": false
+            }
+          ],
+          "options": {
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ]
+            },
+            "colorMode": "background",
+            "graphMode": "none",
+            "textMode": "value"
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "none",
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "green",
+                    "value": null
+                  },
+                  {
+                    "color": "orange",
+                    "value": 1
+                  }
+                ]
+              },
+              "mappings": []
+            },
+            "overrides": []
+          },
+          "description": "Errores de lectura, escritura y checksum de los discos del pool, más errores de datos. Vuelven a 0 con zpool clear.",
+          "id": 4,
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "x": 12,
+            "y": 0,
+            "w": 4,
+            "h": 4
+          }
+        },
+        {
+          "type": "stat",
+          "title": "Último scrub",
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "(time() - zfs_zpool_scrub_end_timestamp_seconds{job=\"nas\",zpool=\"tank\"}) and zfs_zpool_scrub_end_timestamp_seconds{job=\"nas\",zpool=\"tank\"} > 0 or zfs_zpool_scrub_end_timestamp_seconds{job=\"nas\",zpool=\"tank\"} * 0 - 1",
+              "instant": true,
+              "range": false
+            }
+          ],
+          "options": {
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ]
+            },
+            "colorMode": "background",
+            "graphMode": "none",
+            "textMode": "value"
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "dtdurations",
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "green",
+                    "value": null
+                  },
+                  {
+                    "color": "orange",
+                    "value": 864000
+                  }
+                ]
+              },
+              "mappings": [
+                {
+                  "type": "value",
+                  "options": {
+                    "-1": {
+                      "text": "Nunca",
+                      "color": "blue",
+                      "index": 0
+                    }
+                  }
+                }
+              ]
+            },
+            "overrides": []
+          },
+          "description": "Hace cuánto terminó el último scrub. Es semanal (lunes de madrugada).",
+          "id": 5,
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "x": 16,
+            "y": 0,
+            "w": 4,
+            "h": 4
+          }
+        },
+        {
+          "type": "stat",
+          "title": "Temperatura máx.",
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "max(smartmon_temperature_celsius_raw_value{job=\"nas\"})",
+              "instant": true,
+              "range": false
+            }
+          ],
+          "options": {
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ]
+            },
+            "colorMode": "background",
+            "graphMode": "none",
+            "textMode": "value"
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "celsius",
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "green",
+                    "value": null
+                  },
+                  {
+                    "color": "orange",
+                    "value": 45
+                  },
+                  {
+                    "color": "red",
+                    "value": 50
+                  }
+                ]
+              },
+              "mappings": []
+            },
+            "overrides": []
+          },
+          "description": "El disco más caliente. Alerta por encima de 50 °C.",
+          "id": 6,
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "x": 20,
+            "y": 0,
+            "w": 4,
+            "h": 4
+          }
+        },
+        {
+          "type": "bargauge",
+          "title": "Ocupación",
+          "description": "Pool al 80 % / 90 % (umbral de ZFS); los ext4 al 85 % / 95 %, como sus alertas.",
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "max by (volumen) (label_replace((1 - zfs_zpool_free_bytes{job=\"nas\",zpool_name=\"tank\"} / zfs_zpool_size_bytes{job=\"nas\",zpool_name=\"tank\"}), \"volumen\", \"Pool tank (espejo 3 × 1 TB)\", \"\", \"\"))\n  or max by (volumen) (label_replace((1 - node_filesystem_avail_bytes{job=\"nas\",mountpoint=~\"/srv/dev-disk-by-uuid-992b072b.*\"} / node_filesystem_size_bytes{job=\"nas\",mountpoint=~\"/srv/dev-disk-by-uuid-992b072b.*\"}), \"volumen\", \"Datos (10 TB, sin redundancia)\", \"\", \"\"))\n  or max by (volumen) (label_replace((1 - node_filesystem_avail_bytes{job=\"nas\",mountpoint=~\"/srv/dev-disk-by-uuid-76db4925.*\"} / node_filesystem_size_bytes{job=\"nas\",mountpoint=~\"/srv/dev-disk-by-uuid-76db4925.*\"}), \"volumen\", \"Backups (3 TB)\", \"\", \"\"))\n  or max by (volumen) (label_replace((1 - node_filesystem_avail_bytes{job=\"nas\",mountpoint=\"/\"} / node_filesystem_size_bytes{job=\"nas\",mountpoint=\"/\"}), \"volumen\", \"Sistema (SSD)\", \"\", \"\"))",
+              "legendFormat": "{{volumen}}",
+              "instant": true,
+              "range": false
+            }
+          ],
+          "options": {
+            "orientation": "horizontal",
+            "displayMode": "gradient",
+            "showUnfilled": true,
+            "valueMode": "color",
+            "namePlacement": "top",
+            "sizing": "auto",
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ]
+            }
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "percentunit",
+              "min": 0,
+              "max": 1,
+              "decimals": 1,
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "green",
+                    "value": null
+                  },
+                  {
+                    "color": "orange",
+                    "value": 0.8
+                  },
+                  {
+                    "color": "red",
+                    "value": 0.9
+                  }
+                ]
+              }
+            },
+            "overrides": [
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Datos (10 TB, sin redundancia)"
+                },
+                "properties": [
+                  {
+                    "id": "thresholds",
+                    "value": {
+                      "mode": "absolute",
+                      "steps": [
+                        {
+                          "color": "green",
+                          "value": null
+                        },
+                        {
+                          "color": "orange",
+                          "value": 0.85
+                        },
+                        {
+                          "color": "red",
+                          "value": 0.95
+                        }
+                      ]
+                    }
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Backups (3 TB)"
+                },
+                "properties": [
+                  {
+                    "id": "thresholds",
+                    "value": {
+                      "mode": "absolute",
+                      "steps": [
+                        {
+                          "color": "green",
+                          "value": null
+                        },
+                        {
+                          "color": "orange",
+                          "value": 0.85
+                        },
+                        {
+                          "color": "red",
+                          "value": 0.95
+                        }
+                      ]
+                    }
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Sistema (SSD)"
+                },
+                "properties": [
+                  {
+                    "id": "thresholds",
+                    "value": {
+                      "mode": "absolute",
+                      "steps": [
+                        {
+                          "color": "green",
+                          "value": null
+                        },
+                        {
+                          "color": "orange",
+                          "value": 0.85
+                        },
+                        {
+                          "color": "red",
+                          "value": 0.95
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          "id": 7,
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "x": 0,
+            "y": 4,
+            "w": 12,
+            "h": 8
+          }
+        },
+        {
+          "type": "table",
+          "title": "Espacio",
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "max by (volumen) (label_replace(zfs_zpool_size_bytes{job=\"nas\",zpool_name=\"tank\"}, \"volumen\", \"Pool tank (espejo 3 × 1 TB)\", \"\", \"\"))\n  or max by (volumen) (label_replace(node_filesystem_size_bytes{job=\"nas\",mountpoint=~\"/srv/dev-disk-by-uuid-992b072b.*\"}, \"volumen\", \"Datos (10 TB, sin redundancia)\", \"\", \"\"))\n  or max by (volumen) (label_replace(node_filesystem_size_bytes{job=\"nas\",mountpoint=~\"/srv/dev-disk-by-uuid-76db4925.*\"}, \"volumen\", \"Backups (3 TB)\", \"\", \"\"))\n  or max by (volumen) (label_replace(node_filesystem_size_bytes{job=\"nas\",mountpoint=\"/\"}, \"volumen\", \"Sistema (SSD)\", \"\", \"\"))",
+              "instant": true,
+              "range": false,
+              "format": "table"
+            },
+            {
+              "refId": "B",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "max by (volumen) (label_replace((zfs_zpool_size_bytes{job=\"nas\",zpool_name=\"tank\"} - zfs_zpool_free_bytes{job=\"nas\",zpool_name=\"tank\"}), \"volumen\", \"Pool tank (espejo 3 × 1 TB)\", \"\", \"\"))\n  or max by (volumen) (label_replace((node_filesystem_size_bytes{job=\"nas\",mountpoint=~\"/srv/dev-disk-by-uuid-992b072b.*\"} - node_filesystem_avail_bytes{job=\"nas\",mountpoint=~\"/srv/dev-disk-by-uuid-992b072b.*\"}), \"volumen\", \"Datos (10 TB, sin redundancia)\", \"\", \"\"))\n  or max by (volumen) (label_replace((node_filesystem_size_bytes{job=\"nas\",mountpoint=~\"/srv/dev-disk-by-uuid-76db4925.*\"} - node_filesystem_avail_bytes{job=\"nas\",mountpoint=~\"/srv/dev-disk-by-uuid-76db4925.*\"}), \"volumen\", \"Backups (3 TB)\", \"\", \"\"))\n  or max by (volumen) (label_replace((node_filesystem_size_bytes{job=\"nas\",mountpoint=\"/\"} - node_filesystem_avail_bytes{job=\"nas\",mountpoint=\"/\"}), \"volumen\", \"Sistema (SSD)\", \"\", \"\"))",
+              "instant": true,
+              "range": false,
+              "format": "table"
+            },
+            {
+              "refId": "C",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "max by (volumen) (label_replace(zfs_zpool_free_bytes{job=\"nas\",zpool_name=\"tank\"}, \"volumen\", \"Pool tank (espejo 3 × 1 TB)\", \"\", \"\"))\n  or max by (volumen) (label_replace(node_filesystem_avail_bytes{job=\"nas\",mountpoint=~\"/srv/dev-disk-by-uuid-992b072b.*\"}, \"volumen\", \"Datos (10 TB, sin redundancia)\", \"\", \"\"))\n  or max by (volumen) (label_replace(node_filesystem_avail_bytes{job=\"nas\",mountpoint=~\"/srv/dev-disk-by-uuid-76db4925.*\"}, \"volumen\", \"Backups (3 TB)\", \"\", \"\"))\n  or max by (volumen) (label_replace(node_filesystem_avail_bytes{job=\"nas\",mountpoint=\"/\"}, \"volumen\", \"Sistema (SSD)\", \"\", \"\"))",
+              "instant": true,
+              "range": false,
+              "format": "table"
+            },
+            {
+              "refId": "D",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "max by (volumen) (label_replace((1 - zfs_zpool_free_bytes{job=\"nas\",zpool_name=\"tank\"} / zfs_zpool_size_bytes{job=\"nas\",zpool_name=\"tank\"}), \"volumen\", \"Pool tank (espejo 3 × 1 TB)\", \"\", \"\"))\n  or max by (volumen) (label_replace((1 - node_filesystem_avail_bytes{job=\"nas\",mountpoint=~\"/srv/dev-disk-by-uuid-992b072b.*\"} / node_filesystem_size_bytes{job=\"nas\",mountpoint=~\"/srv/dev-disk-by-uuid-992b072b.*\"}), \"volumen\", \"Datos (10 TB, sin redundancia)\", \"\", \"\"))\n  or max by (volumen) (label_replace((1 - node_filesystem_avail_bytes{job=\"nas\",mountpoint=~\"/srv/dev-disk-by-uuid-76db4925.*\"} / node_filesystem_size_bytes{job=\"nas\",mountpoint=~\"/srv/dev-disk-by-uuid-76db4925.*\"}), \"volumen\", \"Backups (3 TB)\", \"\", \"\"))\n  or max by (volumen) (label_replace((1 - node_filesystem_avail_bytes{job=\"nas\",mountpoint=\"/\"} / node_filesystem_size_bytes{job=\"nas\",mountpoint=\"/\"}), \"volumen\", \"Sistema (SSD)\", \"\", \"\"))",
+              "instant": true,
+              "range": false,
+              "format": "table"
+            }
+          ],
+          "transformations": [
+            {
+              "id": "merge",
+              "options": {}
+            },
+            {
+              "id": "organize",
+              "options": {
+                "excludeByName": {
+                  "Time": true
+                },
+                "indexByName": {
+                  "volumen": 0,
+                  "Value #A": 1,
+                  "Value #B": 2,
+                  "Value #C": 3,
+                  "Value #D": 4
+                },
+                "renameByName": {
+                  "volumen": "Volumen",
+                  "Value #A": "Tamaño",
+                  "Value #B": "Usado",
+                  "Value #C": "Libre",
+                  "Value #D": "Ocupado"
+                }
+              }
+            },
+            {
+              "id": "sortBy",
+              "options": {
+                "sort": [
+                  {
+                    "field": "Tamaño",
+                    "desc": true
+                  }
+                ]
+              }
+            }
+          ],
+          "options": {
+            "showHeader": true,
+            "cellHeight": "sm"
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "bytes",
+              "decimals": 1
+            },
+            "overrides": [
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Ocupado"
+                },
+                "properties": [
+                  {
+                    "id": "unit",
+                    "value": "percentunit"
+                  },
+                  {
+                    "id": "min",
+                    "value": 0
+                  },
+                  {
+                    "id": "max",
+                    "value": 1
+                  },
+                  {
+                    "id": "thresholds",
+                    "value": {
+                      "mode": "absolute",
+                      "steps": [
+                        {
+                          "color": "green",
+                          "value": null
+                        },
+                        {
+                          "color": "orange",
+                          "value": 0.8
+                        },
+                        {
+                          "color": "red",
+                          "value": 0.9
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "id": "custom.cellOptions",
+                    "value": {
+                      "type": "gauge",
+                      "mode": "basic",
+                      "valueDisplayMode": "text"
+                    }
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Volumen"
+                },
+                "properties": [
+                  {
+                    "id": "custom.width",
+                    "value": 240
+                  }
+                ]
+              }
+            ]
+          },
+          "id": 8,
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "x": 12,
+            "y": 4,
+            "w": 12,
+            "h": 8
+          }
+        },
+        {
+          "type": "table",
+          "title": "Discos",
+          "description": "Un disco por fila, por número de serie (el /dev/sdX cambia al reiniciar). Sectores pendientes o incorregibles, o reasignados que aumentan, suelen anunciar un fallo. Los errores CRC apuntan al cable SATA. Los errores ZFS vuelven a 0 con zpool clear.",
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "max by (serial_number, device_model, disk) (smartmon_device_info{job=\"nas\"})",
+              "instant": true,
+              "range": false,
+              "format": "table"
+            },
+            {
+              "refId": "B",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "max by (serial_number, uso) (label_replace(label_replace(zfs_zpool_vdev_online{job=\"nas\",vdev_type=\"disk\"}, \"serial_number\",\"$1\",\"vdev\",\".*_([^_]+)$\"), \"uso\", \"pool $1\", \"zpool\", \"(.+)\"))\nor max by (serial_number, uso) (\n  label_replace(label_replace(label_replace(label_replace(\n    label_replace(node_filesystem_size_bytes{job=\"nas\",fstype=\"ext4\",mountpoint=~\"/|/srv/.*\"}, \"disk\", \"$1\", \"device\", \"(/dev/[a-z]+)[0-9]+\")\n      * on(disk) group_left(serial_number) smartmon_device_info{job=\"nas\"},\n    \"uso\", \"$1\", \"mountpoint\", \"(.*)\"),\n    \"uso\", \"sistema (/)\", \"mountpoint\", \"/\"),\n    \"uso\", \"datos (/mnt/data)\", \"mountpoint\", \"/srv/dev-disk-by-uuid-992b072b.*\"),\n    \"uso\", \"backups (/mnt/backup)\", \"mountpoint\", \"/srv/dev-disk-by-uuid-76db4925.*\"))",
+              "instant": true,
+              "range": false,
+              "format": "table"
+            },
+            {
+              "refId": "C",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "max by (serial_number) (smartmon_device_smart_healthy{job=\"nas\"} * on(disk) group_left(serial_number) smartmon_device_info{job=\"nas\"})",
+              "instant": true,
+              "range": false,
+              "format": "table"
+            },
+            {
+              "refId": "D",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "max by (serial_number) (smartmon_temperature_celsius_raw_value{job=\"nas\"} * on(disk) group_left(serial_number) smartmon_device_info{job=\"nas\"})",
+              "instant": true,
+              "range": false,
+              "format": "table"
+            },
+            {
+              "refId": "E",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "max by (serial_number) (smartmon_power_on_hours_raw_value{job=\"nas\"} * on(disk) group_left(serial_number) smartmon_device_info{job=\"nas\"})",
+              "instant": true,
+              "range": false,
+              "format": "table"
+            },
+            {
+              "refId": "F",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "max by (serial_number) (smartmon_reallocated_sector_ct_raw_value{job=\"nas\"} * on(disk) group_left(serial_number) smartmon_device_info{job=\"nas\"})",
+              "instant": true,
+              "range": false,
+              "format": "table"
+            },
+            {
+              "refId": "G",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "max by (serial_number) (smartmon_current_pending_sector_raw_value{job=\"nas\"} * on(disk) group_left(serial_number) smartmon_device_info{job=\"nas\"})",
+              "instant": true,
+              "range": false,
+              "format": "table"
+            },
+            {
+              "refId": "H",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "max by (serial_number) (smartmon_offline_uncorrectable_raw_value{job=\"nas\"} * on(disk) group_left(serial_number) smartmon_device_info{job=\"nas\"})",
+              "instant": true,
+              "range": false,
+              "format": "table"
+            },
+            {
+              "refId": "I",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "max by (serial_number) (smartmon_udma_crc_error_count_raw_value{job=\"nas\"} * on(disk) group_left(serial_number) smartmon_device_info{job=\"nas\"})",
+              "instant": true,
+              "range": false,
+              "format": "table"
+            },
+            {
+              "refId": "J",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "sum by (serial_number) (label_replace(zfs_zpool_vdev_errors{job=\"nas\",vdev_type=\"disk\"}, \"serial_number\",\"$1\",\"vdev\",\".*_([^_]+)$\"))",
+              "instant": true,
+              "range": false,
+              "format": "table"
+            }
+          ],
+          "transformations": [
+            {
+              "id": "merge",
+              "options": {}
+            },
+            {
+              "id": "organize",
+              "options": {
+                "excludeByName": {
+                  "Time": true,
+                  "Value #A": true,
+                  "Value #B": true
+                },
+                "indexByName": {
+                  "serial_number": 0,
+                  "device_model": 1,
+                  "disk": 2,
+                  "uso": 3,
+                  "Value #C": 4,
+                  "Value #D": 5,
+                  "Value #E": 6,
+                  "Value #F": 7,
+                  "Value #G": 8,
+                  "Value #H": 9,
+                  "Value #I": 10,
+                  "Value #J": 11
+                },
+                "renameByName": {
+                  "serial_number": "Nº de serie",
+                  "device_model": "Modelo",
+                  "disk": "Dispositivo",
+                  "uso": "Uso",
+                  "Value #C": "SMART",
+                  "Value #D": "Temp.",
+                  "Value #E": "Encendido",
+                  "Value #F": "Reasignados",
+                  "Value #G": "Pendientes",
+                  "Value #H": "Incorregibles",
+                  "Value #I": "Errores CRC",
+                  "Value #J": "Errores ZFS"
+                }
+              }
+            },
+            {
+              "id": "sortBy",
+              "options": {
+                "sort": [
+                  {
+                    "field": "Uso"
+                  }
+                ]
+              }
+            }
+          ],
+          "options": {
+            "showHeader": true,
+            "cellHeight": "sm"
+          },
+          "fieldConfig": {
+            "defaults": {
+              "noValue": "—",
+              "custom": {
+                "align": "auto"
+              }
+            },
+            "overrides": [
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "SMART"
+                },
+                "properties": [
+                  {
+                    "id": "mappings",
+                    "value": [
+                      {
+                        "type": "value",
+                        "options": {
+                          "1": {
+                            "text": "OK",
+                            "color": "green",
+                            "index": 0
+                          },
+                          "0": {
+                            "text": "FALLA",
+                            "color": "red",
+                            "index": 1
+                          }
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "id": "custom.cellOptions",
+                    "value": {
+                      "type": "color-background"
+                    }
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Temp."
+                },
+                "properties": [
+                  {
+                    "id": "unit",
+                    "value": "celsius"
+                  },
+                  {
+                    "id": "thresholds",
+                    "value": {
+                      "mode": "absolute",
+                      "steps": [
+                        {
+                          "color": "green",
+                          "value": null
+                        },
+                        {
+                          "color": "orange",
+                          "value": 45
+                        },
+                        {
+                          "color": "red",
+                          "value": 50
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "id": "custom.cellOptions",
+                    "value": {
+                      "type": "color-text"
+                    }
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Encendido"
+                },
+                "properties": [
+                  {
+                    "id": "unit",
+                    "value": "h"
+                  },
+                  {
+                    "id": "decimals",
+                    "value": 0
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Reasignados"
+                },
+                "properties": [
+                  {
+                    "id": "thresholds",
+                    "value": {
+                      "mode": "absolute",
+                      "steps": [
+                        {
+                          "color": "green",
+                          "value": null
+                        },
+                        {
+                          "color": "red",
+                          "value": 1
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "id": "custom.cellOptions",
+                    "value": {
+                      "type": "color-text"
+                    }
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Pendientes"
+                },
+                "properties": [
+                  {
+                    "id": "thresholds",
+                    "value": {
+                      "mode": "absolute",
+                      "steps": [
+                        {
+                          "color": "green",
+                          "value": null
+                        },
+                        {
+                          "color": "red",
+                          "value": 1
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "id": "custom.cellOptions",
+                    "value": {
+                      "type": "color-text"
+                    }
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Incorregibles"
+                },
+                "properties": [
+                  {
+                    "id": "thresholds",
+                    "value": {
+                      "mode": "absolute",
+                      "steps": [
+                        {
+                          "color": "green",
+                          "value": null
+                        },
+                        {
+                          "color": "red",
+                          "value": 1
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "id": "custom.cellOptions",
+                    "value": {
+                      "type": "color-text"
+                    }
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Errores CRC"
+                },
+                "properties": [
+                  {
+                    "id": "thresholds",
+                    "value": {
+                      "mode": "absolute",
+                      "steps": [
+                        {
+                          "color": "green",
+                          "value": null
+                        },
+                        {
+                          "color": "orange",
+                          "value": 1
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "id": "custom.cellOptions",
+                    "value": {
+                      "type": "color-text"
+                    }
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Errores ZFS"
+                },
+                "properties": [
+                  {
+                    "id": "thresholds",
+                    "value": {
+                      "mode": "absolute",
+                      "steps": [
+                        {
+                          "color": "green",
+                          "value": null
+                        },
+                        {
+                          "color": "orange",
+                          "value": 1
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "id": "custom.cellOptions",
+                    "value": {
+                      "type": "color-text"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          "id": 9,
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "x": 0,
+            "y": 12,
+            "w": 24,
+            "h": 8
+          }
+        },
+        {
+          "type": "timeseries",
+          "title": "Ocupación (15 días)",
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "max by (volumen) (label_replace((1 - zfs_zpool_free_bytes{job=\"nas\",zpool_name=\"tank\"} / zfs_zpool_size_bytes{job=\"nas\",zpool_name=\"tank\"}), \"volumen\", \"Pool tank (espejo 3 × 1 TB)\", \"\", \"\"))\n  or max by (volumen) (label_replace((1 - node_filesystem_avail_bytes{job=\"nas\",mountpoint=~\"/srv/dev-disk-by-uuid-992b072b.*\"} / node_filesystem_size_bytes{job=\"nas\",mountpoint=~\"/srv/dev-disk-by-uuid-992b072b.*\"}), \"volumen\", \"Datos (10 TB, sin redundancia)\", \"\", \"\"))\n  or max by (volumen) (label_replace((1 - node_filesystem_avail_bytes{job=\"nas\",mountpoint=~\"/srv/dev-disk-by-uuid-76db4925.*\"} / node_filesystem_size_bytes{job=\"nas\",mountpoint=~\"/srv/dev-disk-by-uuid-76db4925.*\"}), \"volumen\", \"Backups (3 TB)\", \"\", \"\"))\n  or max by (volumen) (label_replace((1 - node_filesystem_avail_bytes{job=\"nas\",mountpoint=\"/\"} / node_filesystem_size_bytes{job=\"nas\",mountpoint=\"/\"}), \"volumen\", \"Sistema (SSD)\", \"\", \"\"))",
+              "legendFormat": "{{volumen}}"
+            }
+          ],
+          "options": {
+            "legend": {
+              "displayMode": "table",
+              "placement": "bottom",
+              "calcs": [
+                "lastNotNull"
+              ]
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "desc"
+            }
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "percentunit",
+              "custom": {
+                "lineWidth": 2,
+                "fillOpacity": 0,
+                "spanNulls": true,
+                "thresholdsStyle": {
+                  "mode": "dashed"
+                }
+              },
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "green",
+                    "value": null
+                  },
+                  {
+                    "color": "orange",
+                    "value": 0.8
+                  },
+                  {
+                    "color": "red",
+                    "value": 0.9
+                  }
+                ]
+              },
+              "min": 0,
+              "max": 1
+            },
+            "overrides": []
+          },
+          "description": "Los últimos 15 días, lo que guarda Prometheus.",
+          "timeFrom": "15d",
+          "id": 10,
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "x": 0,
+            "y": 20,
+            "w": 12,
+            "h": 8
+          }
+        },
+        {
+          "type": "timeseries",
+          "title": "Temperatura por disco",
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "max by (serial_number, device_model) (smartmon_temperature_celsius_raw_value{job=\"nas\"} * on(disk) group_left(serial_number, device_model) smartmon_device_info{job=\"nas\"})",
+              "legendFormat": "{{serial_number}} · {{device_model}}"
+            }
+          ],
+          "options": {
+            "legend": {
+              "displayMode": "table",
+              "placement": "bottom",
+              "calcs": [
+                "lastNotNull"
+              ]
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "desc"
+            }
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "celsius",
+              "custom": {
+                "lineWidth": 2,
+                "fillOpacity": 0,
+                "spanNulls": true,
+                "thresholdsStyle": {
+                  "mode": "dashed"
+                }
+              },
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "green",
+                    "value": null
+                  },
+                  {
+                    "color": "orange",
+                    "value": 45
+                  },
+                  {
+                    "color": "red",
+                    "value": 50
+                  }
+                ]
+              }
+            },
+            "overrides": []
+          },
+          "id": 11,
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "x": 12,
+            "y": 20,
+            "w": 12,
+            "h": 8
+          }
+        },
+        {
+          "type": "timeseries",
+          "title": "Uso por dataset ZFS (15 días)",
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "zfs_dataset_used_bytes{job=\"nas\",dataset_name!~\"[^/]+\"}",
+              "legendFormat": "{{dataset_name}}"
+            }
+          ],
+          "options": {
+            "legend": {
+              "displayMode": "table",
+              "placement": "bottom",
+              "calcs": [
+                "lastNotNull"
+              ]
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "desc"
+            }
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "bytes",
+              "custom": {
+                "lineWidth": 2,
+                "fillOpacity": 0,
+                "spanNulls": true
+              }
+            },
+            "overrides": []
+          },
+          "description": "Lo que ocupa cada dataset del pool, snapshots incluidos.",
+          "timeFrom": "15d",
+          "id": 12,
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "x": 0,
+            "y": 28,
+            "w": 12,
+            "h": 8
+          }
+        },
+        {
+          "type": "timeseries",
+          "title": "Errores por disco",
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "sum by (serial_number) (label_replace(zfs_zpool_vdev_errors{job=\"nas\",vdev_type=\"disk\"}, \"serial_number\",\"$1\",\"vdev\",\".*_([^_]+)$\"))",
+              "legendFormat": "ZFS · {{serial_number}}"
+            },
+            {
+              "refId": "B",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "max by (serial_number) (smartmon_reallocated_sector_ct_raw_value{job=\"nas\"} * on(disk) group_left(serial_number) smartmon_device_info{job=\"nas\"}) > 0",
+              "legendFormat": "reasignados · {{serial_number}}"
+            },
+            {
+              "refId": "C",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "max by (serial_number) (smartmon_current_pending_sector_raw_value{job=\"nas\"} * on(disk) group_left(serial_number) smartmon_device_info{job=\"nas\"}) > 0",
+              "legendFormat": "pendientes · {{serial_number}}"
+            },
+            {
+              "refId": "D",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "max by (serial_number) (smartmon_udma_crc_error_count_raw_value{job=\"nas\"} * on(disk) group_left(serial_number) smartmon_device_info{job=\"nas\"}) > 0",
+              "legendFormat": "CRC · {{serial_number}}"
+            }
+          ],
+          "options": {
+            "legend": {
+              "displayMode": "table",
+              "placement": "bottom",
+              "calcs": [
+                "lastNotNull"
+              ]
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "desc"
+            }
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "short",
+              "custom": {
+                "lineWidth": 2,
+                "fillOpacity": 0,
+                "spanNulls": true
+              },
+              "min": 0,
+              "decimals": 0
+            },
+            "overrides": []
+          },
+          "description": "Errores ZFS de los discos del pool y contadores SMART que no están a 0. Una línea plana a 0 es lo normal.",
+          "id": 13,
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "x": 12,
+            "y": 28,
+            "w": 12,
+            "h": 8
+          }
+        }
+      ]
+    }
