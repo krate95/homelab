@@ -116,6 +116,12 @@ spec:
             - receiver: "null"
               matchers:
                 - severity = "info"
+            # The t490s laptop is often away or suspended: its scrape gaps are
+            # expected (see monitoring-config/scrape-t490s.yaml).
+            - receiver: "null"
+              matchers:
+                - alertname = "TargetDown"
+                - job = "t490s"
         inhibit_rules:
           # A critical alert mutes the warning of the same alert and namespace.
           - source_matchers:
