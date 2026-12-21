@@ -1,0 +1,15 @@
+# SQLite database with every result, and the app's settings (the Prometheus
+# integration among them).
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: speedtest-tracker-config
+  namespace: speedtest-tracker
+spec:
+  storageClassName: longhorn-rwo-retain
+  accessModes:
+    - ReadWriteOnce
+  volumeMode: Filesystem
+  resources:
+    requests:
+      storage: 1Gi

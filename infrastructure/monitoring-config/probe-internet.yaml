@@ -1,0 +1,20 @@
+# Pings three public resolvers from inside the cluster. Three operators, so
+# one of them having a bad day isn't an outage: InternetDown needs all three
+# to fail (rules-connection.yaml).
+apiVersion: monitoring.coreos.com/v1
+kind: Probe
+metadata:
+  name: internet
+  namespace: monitoring
+spec:
+  jobName: internet
+  interval: 30s
+  module: icmp
+  prober:
+    url: blackbox-exporter.monitoring.svc:9115
+  targets:
+    staticConfig:
+      static:
+        - 1.1.1.1
+        - 8.8.8.8
+        - 9.9.9.9

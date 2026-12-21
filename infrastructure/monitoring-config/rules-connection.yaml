@@ -1,0 +1,89 @@
+# Alerts on the internet and lan Probes and on Speedtest Tracker's results.
+# Flux substitution is off: the annotations use $value and $labels.
+#
+# While the internet is down Telegram can't be reached either: InternetDown
+# arrives once the line is back, and tells how long it lasted by its start.
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: connection
+  namespace: monitoring
+  annotations:
+    kustomize.toolkit.fluxcd.io/substitute: disabled
+spec:
+  groups:
+    - name: internet
+      rules:
+        - alert: InternetDown
+          expr: max(probe_success{job="internet"}) == 0
+          for: 2m
+          labels:
+            severity: critical
+          annotations:
+            summary: The cluster has no internet connection.
+            description: >-
+              None of 1.1.1.1, 8.8.8.8 and 9.9.9.9 answer a ping. If
+              LanHostDown fires for the router too, the problem is at home;
+              if not, it's the operator's line.
+
+        - alert: InternetPacketLoss
+          # Share of failed pings across the three resolvers in 10 minutes.
+          expr: 1 - avg(avg_over_time(probe_success{job="internet"}[10m])) > 0.05
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            summary: "{{ $value | humanizePercentage }} of the pings to the internet are lost."
+            description: The line is up but drops packets. Calls and games will suffer first.
+
+        - alert: InternetHighLatency
+          expr: |
+            avg(avg_over_time(probe_icmp_duration_seconds{job="internet",phase="rtt"}[10m])) > 0.1
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Ping to the internet averages {{ $value | humanizeDuration }}."
+            description: Fibre normally stays well under 20 ms. Something on the line or at home is saturating it.
+
+    - name: lan
+      rules:
+        - alert: LanHostDown
+          expr: probe_success{job="lan"} == 0
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: "{{ $labels.host }} doesn't answer a ping."
+            description: "{{ $labels.instance }} has been unreachable from the cluster for 5 minutes."
+
+        - alert: LanRouterDown
+          expr: probe_success{job="lan",host="router"} == 0
+          for: 2m
+          labels:
+            severity: critical
+          annotations:
+            summary: The router doesn't answer a ping.
+            description: Without it there is no internet and no DHCP for the LAN.
+
+    - name: speedtest
+      rules:
+        # Contracted: 500 Mb/s down and up. Below 60% in three tests in a row
+        # (three hours) is worth complaining to the operator about; one slow
+        # test is usually someone downloading at the same time.
+        # The metrics carry the test server as labels, so a new server starts
+        # a new series: max() takes the best test of the window, whatever server.
+        - alert: InternetSlow
+          expr: |
+            max(max_over_time(speedtest_tracker_download_bits{job="speedtest-tracker"}[3h])) < 300e6
+              or
+            max(max_over_time(speedtest_tracker_upload_bits{job="speedtest-tracker"}[3h])) < 300e6
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: The line has been under 300 Mb/s for three hours.
+            description: >-
+              Contracted speed is 500 Mb/s. Check the latest results in
+              Speedtest Tracker and run one by hand to confirm.
+

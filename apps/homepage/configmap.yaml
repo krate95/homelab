@@ -86,6 +86,10 @@ data:
             href: https://speedtest.${BASE_DOMAIN}
             description: Test de velocidad
             icon: sh-openspeedtest.webp
+        - Speedtest Tracker:
+            href: https://speedtest-tracker.${BASE_DOMAIN}
+            description: Velocidad de la línea, cada hora
+            icon: sh-speedtest-tracker.webp
         - SearXNG:
             href: https://search.${BASE_DOMAIN}
             description: Buscador web

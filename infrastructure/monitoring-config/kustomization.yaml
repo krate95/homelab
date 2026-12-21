@@ -7,6 +7,8 @@ resources:
   - probe-nas-nfs.yaml
   - probe-adguard-dns.yaml
   - probe-http-services.yaml
+  - probe-internet.yaml
+  - probe-lan.yaml
   - servicemonitors.yaml
   - rules-nas.yaml
   - rules-longhorn.yaml
@@ -17,4 +19,6 @@ resources:
   - rules-http-services.yaml
   - rules-t490s.yaml
   - rules-targetdown.yaml
+  - rules-connection.yaml
   - dashboard-t490s.yaml
+  - dashboard-connection.yaml
