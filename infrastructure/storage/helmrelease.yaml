@@ -32,9 +32,10 @@ spec:
                   values:
                     - low
 
-    # Dynamic volumes live on the NAS's plain ext4 export, in their own folder
-    # so they don't mix with the static PVs. On the mergerfs export every NAS
-    # reboot left the provisioner's own mount with stale NFS file handles.
+    # Dynamic volumes live on the NAS's ZFS pool (export /k8s, dataset tank/k8s,
+    # a three-way mirror), in their own folder so they don't mix with the static
+    # PVs. Never on a mergerfs export: every NAS reboot left the provisioner's
+    # own mount with stale NFS file handles.
     nfs:
       server: ${NFS_SERVER_IP}
       path: ${NFS_DYNAMIC_PATH}
