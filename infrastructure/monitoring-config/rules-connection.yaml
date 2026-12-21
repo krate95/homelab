@@ -87,3 +87,27 @@ spec:
               Contracted speed is 500 Mb/s. Check the latest results in
               Speedtest Tracker and run one by hand to confirm.
 
+
+    - name: network-links
+      rules:
+        # The NAS's link once came back at 100 Mb/s after a reboot: everything
+        # worked, just ten times slower. Only wired NICs with a cable in (carrier
+        # 1) count; the t490s is left out, it is on wifi. nodename comes from
+        # node_uname_info, so the alert names the machine, not an IP.
+        - alert: NetworkLinkSlow
+          expr: |
+            (
+              node_network_speed_bytes{job=~"node-exporter|nas",device=~"en.*|eth.*"} * 8 < 1e9
+                and on(job, instance, device)
+              node_network_carrier{job=~"node-exporter|nas",device=~"en.*|eth.*"} == 1
+            )
+              * on(job, instance) group_left(nodename) node_uname_info
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: "{{ $labels.nodename }}'s {{ $labels.device }} link is at {{ $value | humanize }}b/s."
+            description: >-
+              It should negotiate 1 Gb/s. Usually the cable, the switch port or a
+              renegotiation after a reboot: try another port or cable, or
+              `ethtool -r {{ $labels.device }}` on the machine.
