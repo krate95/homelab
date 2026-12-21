@@ -26,14 +26,15 @@ spec:
     requests:
       storage: 1Gi
 ---
-# Static PV on the plain ext4 export (not the mergerfs /raid one), like Forgejo
-# and the registry: mergerfs returns ESTALE on renamed files. The folder must
-# exist on the NAS and belong to 1000:1000, the user the app runs as (fsGroup
-# does not chown NFS volumes).
+# Static PV on the NAS's ZFS pool (export /k8s, dataset tank/k8s, a three-way
+# mirror), like Forgejo and the registry. The folder must exist on the NAS and
+# belong to 1000:1000, the user the app runs as (fsGroup does not chown NFS
+# volumes). The PV and PVC carry a -zfs suffix because a PV's NFS path and a
+# PVC's volumeName are immutable.
 apiVersion: v1
 kind: PersistentVolume
 metadata:
-  name: pv-norish-uploads
+  name: pv-norish-uploads-zfs
 spec:
   capacity:
     storage: 20Gi
@@ -48,11 +49,11 @@ spec:
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
-  name: norish-uploads
+  name: norish-uploads-zfs
   namespace: norish
 spec:
   storageClassName: ""
-  volumeName: pv-norish-uploads
+  volumeName: pv-norish-uploads-zfs
   volumeMode: Filesystem
   accessModes:
     - ReadWriteOnce
