@@ -99,7 +99,8 @@ spec:
     # comes from node-exporter's zfs collector; capacity, per-disk errors and
     # scrub results come from textfiles that prometheus-zfs.timer on the NAS
     # writes every 5 minutes (zfs_zpool.sh from prometheus-node-exporter-
-    # collectors and /usr/local/sbin/zpool-estado.py). node_filesystem_* is no
+    # collectors and /usr/local/sbin/zpool-estado.py, which also reports the
+    # newest snapshot of each dataset). node_filesystem_* is no
     # use here: every dataset reports the whole pool's free space.
     - name: nas-zfs
       rules:
@@ -180,6 +181,19 @@ spec:
           annotations:
             summary: "ZFS pool {{ $labels.zpool }} on the NAS has never finished a scrub."
             description: Check zfs-scrub-weekly@{{ $labels.zpool }}.timer on the NAS.
+
+        - alert: NASZfsSnapshotsStale
+          # sanoid.timer takes hourly snapshots of every child dataset of the
+          # pool (the root dataset holds no data and has none). Two hours
+          # without one means sanoid stopped, or a new dataset is missing from
+          # /etc/sanoid/sanoid.conf. A dataset with no snapshot reports 0.
+          expr: time() - zfs_dataset_snapshot_newest_timestamp_seconds{job="nas",dataset=~".+/.+"} > 2 * 3600
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            summary: "ZFS dataset {{ $labels.dataset }} on the NAS has no snapshot from the last 2 hours."
+            description: Check sanoid.timer and sanoid.service on the NAS (sanoid --monitor-snapshots), and that the dataset is in /etc/sanoid/sanoid.conf.
 
         - alert: NASZfsDataStale
           # prometheus-zfs.timer runs every 5 minutes; an old or missing
