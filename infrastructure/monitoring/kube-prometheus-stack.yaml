@@ -59,6 +59,9 @@ spec:
         # Set off by the short-lived certificates talosctl uses; replaced by
         # monitoring-config/rules-apiserver-certs.yaml.
         KubeClientCertificateExpiration: true
+        # Would fire every time the t490s laptop is suspended or away; replaced
+        # by monitoring-config/rules-targetdown.yaml, which leaves it out.
+        TargetDown: true
 
     kubelet:
       serviceMonitor:
