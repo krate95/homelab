@@ -32,6 +32,7 @@ spec:
         - https://norish.${BASE_DOMAIN}/
         - https://omni-tools.${BASE_DOMAIN}/
         - https://speedtest.${BASE_DOMAIN}/
+        - https://speedtest-tracker.${BASE_DOMAIN}/
         - https://paperless.${BASE_DOMAIN}/
         - https://search.${BASE_DOMAIN}/
         - https://vault.${BASE_DOMAIN}/

@@ -1,0 +1,45 @@
+# Pings the machines on the LAN that no exporter watches: the router, Proxmox
+# and what runs outside the cluster. The nodes and the NAS are left out, their
+# node-exporters already alert (TargetDown, NASDown), and so is the t490s
+# laptop, which is often suspended. The IPs come from cluster-vars; the host
+# label gives each one a name for the alerts and the dashboard.
+apiVersion: monitoring.coreos.com/v1
+kind: Probe
+metadata:
+  name: lan
+  namespace: monitoring
+spec:
+  jobName: lan
+  interval: 30s
+  module: icmp
+  prober:
+    url: blackbox-exporter.monitoring.svc:9115
+  targets:
+    staticConfig:
+      static:
+        - ${ROUTER_IP}
+        - ${PROXMOX_IP}
+        - ${HOME_ASSISTANT_IP}
+        - ${JELLYFIN_IP}
+        - ${MAC_MINI_IP}
+      relabelingConfigs:
+        - sourceLabels: [__param_target]
+          regex: ${ROUTER_IP}
+          targetLabel: host
+          replacement: router
+        - sourceLabels: [__param_target]
+          regex: ${PROXMOX_IP}
+          targetLabel: host
+          replacement: proxmox
+        - sourceLabels: [__param_target]
+          regex: ${HOME_ASSISTANT_IP}
+          targetLabel: host
+          replacement: home-assistant
+        - sourceLabels: [__param_target]
+          regex: ${JELLYFIN_IP}
+          targetLabel: host
+          replacement: jellyfin
+        - sourceLabels: [__param_target]
+          regex: ${MAC_MINI_IP}
+          targetLabel: host
+          replacement: mac-mini
