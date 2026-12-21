@@ -15,13 +15,15 @@ spec:
       storage: 5Gi
 ---
 # Originals, thumbnails, transcoded videos and Immich's own database dumps, on
-# the plain ext4 export like Paperless and Norish. The library used to live on
-# the mergerfs /raid export, where it hit ESTALE. The folder must exist on the
-# NAS and belong to 1000:1000, the user Immich runs as.
+# the NAS's ZFS pool (export /k8s, dataset tank/k8s, a three-way mirror) like
+# Paperless and Norish. The library used to live on the mergerfs /raid export,
+# where it hit ESTALE. The folder must exist on the NAS and belong to 1000:1000,
+# the user Immich runs as. The PV and PVC carry a -zfs suffix because a PV's
+# NFS path and a PVC's volumeName are immutable.
 apiVersion: v1
 kind: PersistentVolume
 metadata:
-  name: pv-immich-data
+  name: pv-immich-data-zfs
 spec:
   capacity:
     storage: 500Gi
@@ -36,11 +38,11 @@ spec:
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
-  name: immich-data
+  name: immich-data-zfs
   namespace: immich
 spec:
   storageClassName: ""
-  volumeName: pv-immich-data
+  volumeName: pv-immich-data-zfs
   volumeMode: Filesystem
   accessModes:
     - ReadWriteOnce

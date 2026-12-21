@@ -110,7 +110,7 @@ spec:
         # for NFS, and both run on the high-tier node anyway.
         - name: data
           persistentVolumeClaim:
-            claimName: immich-data
+            claimName: immich-data-zfs
         - name: tmp
           emptyDir: {}
 ---
