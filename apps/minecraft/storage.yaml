@@ -15,19 +15,18 @@ spec:
     requests:
       storage: 10Gi
 ---
-# Static PV for the mc-backup tarballs on the NAS's plain ext4 export, like the
-# app data of Forgejo, Photon and the rest. On the mergerfs export (/raid) every
-# NAS reboot restarts mergerfs and invalidates the NFS file handles, which left
-# the backup sidecar with "stale file handle" until the pod was restarted. The
-# folder must exist on the NAS and belong to 1000:1000 (fsGroup does not chown
-# NFS volumes).
+# Static PV for the mc-backup tarballs on the NAS's ZFS pool (export /k8s,
+# dataset tank/k8s, a three-way mirror), like the app data of Forgejo, Immich
+# and the rest. The folder must exist on the NAS and belong to 1000:1000
+# (fsGroup does not chown NFS volumes).
 #
 # The PV and PVC have new names because a PV's NFS path and a PVC's volumeName
-# are immutable. The old PV is Retain, so the old tarballs on /raid stay.
+# are immutable. The old PV (pv-minecraft-backups-zfs) is Retain, so the
+# tarballs on the ext4 export stay until they are deleted by hand.
 apiVersion: v1
 kind: PersistentVolume
 metadata:
-  name: pv-minecraft-backups-ext4
+  name: pv-minecraft-backups-zfs
 spec:
   capacity:
     storage: 50Gi
@@ -42,11 +41,11 @@ spec:
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
-  name: minecraft-backups-ext4
+  name: minecraft-backups-zfs
   namespace: minecraft
 spec:
   storageClassName: ""
-  volumeName: pv-minecraft-backups-ext4
+  volumeName: pv-minecraft-backups-zfs
   volumeMode: Filesystem
   accessModes:
     - ReadWriteOnce
