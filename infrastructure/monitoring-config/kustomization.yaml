@@ -16,4 +16,5 @@ resources:
   - rules-flux.yaml
   - rules-http-services.yaml
   - rules-t490s.yaml
+  - rules-targetdown.yaml
   - dashboard-t490s.yaml

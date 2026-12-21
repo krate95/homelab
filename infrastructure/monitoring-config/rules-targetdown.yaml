@@ -1,0 +1,28 @@
+# The chart's TargetDown (general.rules, disabled in kube-prometheus-stack.yaml)
+# with the t490s laptop left out: it is often away or suspended, so its target
+# being down is expected (see scrape-t490s.yaml). Everything else is unchanged.
+# Flux substitution is off: the annotations use $value and $labels.
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: targetdown
+  namespace: monitoring
+  annotations:
+    kustomize.toolkit.fluxcd.io/substitute: disabled
+spec:
+  groups:
+    - name: targetdown
+      rules:
+        - alert: TargetDown
+          expr: |
+            100 * (
+              count(up{job!="t490s"} == 0) by (cluster, job, namespace, service)
+                / count(up{job!="t490s"}) by (cluster, job, namespace, service)
+            ) > 10
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: One or more targets are unreachable.
+            description: '{{ printf "%.4g" $value }}% of the {{ $labels.job }}/{{ $labels.service }} targets in {{ $labels.namespace }} namespace are down.'
+            runbook_url: https://runbooks.prometheus-operator.dev/runbooks/general/targetdown
