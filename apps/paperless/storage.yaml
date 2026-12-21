@@ -41,17 +41,19 @@ spec:
     requests:
       storage: 2Gi
 ---
-# The three NAS volumes are static PVs on the plain ext4 export (not the
-# mergerfs /raid one), like Norish: mergerfs returns ESTALE on renamed files.
-# Each folder must exist on the NAS and belong to 1000:1000, the user Paperless
-# runs as (fsGroup does not chown NFS volumes).
+# The three NAS volumes are static PVs on the NAS's ZFS pool (export /k8s,
+# dataset tank/k8s, a three-way mirror). Each folder must exist on the NAS and
+# belong to 1000:1000, the user Paperless runs as (fsGroup does not chown NFS
+# volumes). The PVs and PVCs carry a -zfs suffix because a PV's NFS path and a
+# PVC's volumeName are immutable; the old copies on the ext4 export stay until
+# they are deleted by hand.
 #
 # Originals and their PDF/A archive copies. ReadWriteMany because the nightly
 # exporter reads it while the app is running.
 apiVersion: v1
 kind: PersistentVolume
 metadata:
-  name: pv-paperless-media
+  name: pv-paperless-media-zfs
 spec:
   capacity:
     storage: 50Gi
@@ -66,11 +68,11 @@ spec:
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
-  name: paperless-media
+  name: paperless-media-zfs
   namespace: paperless
 spec:
   storageClassName: ""
-  volumeName: pv-paperless-media
+  volumeName: pv-paperless-media-zfs
   volumeMode: Filesystem
   accessModes:
     - ReadWriteMany
@@ -83,7 +85,7 @@ spec:
 apiVersion: v1
 kind: PersistentVolume
 metadata:
-  name: pv-paperless-consume
+  name: pv-paperless-consume-zfs
 spec:
   capacity:
     storage: 5Gi
@@ -98,11 +100,11 @@ spec:
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
-  name: paperless-consume
+  name: paperless-consume-zfs
   namespace: paperless
 spec:
   storageClassName: ""
-  volumeName: pv-paperless-consume
+  volumeName: pv-paperless-consume-zfs
   volumeMode: Filesystem
   accessModes:
     - ReadWriteOnce
@@ -115,7 +117,7 @@ spec:
 apiVersion: v1
 kind: PersistentVolume
 metadata:
-  name: pv-paperless-export
+  name: pv-paperless-export-zfs
 spec:
   capacity:
     storage: 50Gi
@@ -130,11 +132,11 @@ spec:
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
-  name: paperless-export
+  name: paperless-export-zfs
   namespace: paperless
 spec:
   storageClassName: ""
-  volumeName: pv-paperless-export
+  volumeName: pv-paperless-export-zfs
   volumeMode: Filesystem
   accessModes:
     - ReadWriteOnce

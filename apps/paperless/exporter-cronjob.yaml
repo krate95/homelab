@@ -90,9 +90,9 @@ spec:
           volumes:
             - name: media
               persistentVolumeClaim:
-                claimName: paperless-media
+                claimName: paperless-media-zfs
             - name: export
               persistentVolumeClaim:
-                claimName: paperless-export
+                claimName: paperless-export-zfs
             - name: scratch
               emptyDir: {}
