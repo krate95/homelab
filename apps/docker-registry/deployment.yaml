@@ -80,4 +80,4 @@ spec:
       volumes:
         - name: registry-data
           persistentVolumeClaim:
-            claimName: registry-data
+            claimName: registry-data-zfs

@@ -1,9 +1,11 @@
-# Static PV on the plain ext4 export (not the mergerfs /raid one): the registry
-# moves finished uploads into place with rename(), which hits ESTALE on mergerfs.
+# Static PV on the NAS's ZFS pool (export /k8s, dataset tank/k8s, a three-way
+# mirror). Never on a mergerfs export: the registry moves finished uploads into
+# place with rename(), which hit ESTALE there. The PV and PVC carry a -zfs
+# suffix because a PV's NFS path and a PVC's volumeName are immutable.
 apiVersion: v1
 kind: PersistentVolume
 metadata:
-  name: pv-docker-registry-data
+  name: pv-docker-registry-data-zfs
 spec:
   capacity:
     storage: 50Gi
@@ -18,11 +20,11 @@ spec:
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
-  name: registry-data
+  name: registry-data-zfs
   namespace: docker-registry
 spec:
   storageClassName: ""
-  volumeName: pv-docker-registry-data
+  volumeName: pv-docker-registry-data-zfs
   volumeMode: Filesystem
   accessModes:
     - ReadWriteOnce
