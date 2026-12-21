@@ -114,7 +114,7 @@ spec:
             claimName: forgejo-data-longhorn
         - name: forgejo-git
           persistentVolumeClaim:
-            claimName: forgejo-git-data
+            claimName: forgejo-git-data-zfs
         - name: forgejo-lfs
           persistentVolumeClaim:
-            claimName: forgejo-lfs-data
+            claimName: forgejo-lfs-data-zfs
