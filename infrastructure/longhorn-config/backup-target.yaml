@@ -7,3 +7,23 @@ spec:
   backupTargetURL: nfs://${NFS_SERVER_IP}:${NFS_BACKUPS_PATH}
   credentialSecret: ""
   pollInterval: 5m
+---
+# Longhorn always has a target named "default" and doesn't allow deleting it.
+# Don't leave its URL empty: Longhorn then treats it as disabled and unmounts
+# every backup share on the node each time it reconciles it, including the one
+# "nas" is writing to. The running backup carries on in the node's local disk,
+# never reaches the NAS, and backup2am fails and starts over.
+# No volume is backed up here. It has its own folder so that the two targets
+# don't manage the same backups.
+apiVersion: longhorn.io/v1beta2
+kind: BackupTarget
+metadata:
+  name: default
+  namespace: longhorn-system
+  annotations:
+    # Longhorn rejects the deletion, so Flux must not try to prune it.
+    kustomize.toolkit.fluxcd.io/prune: disabled
+spec:
+  backupTargetURL: nfs://${NFS_SERVER_IP}:${NFS_BACKUPS_PATH}-default
+  credentialSecret: ""
+  pollInterval: 5m
