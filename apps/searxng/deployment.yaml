@@ -35,7 +35,7 @@ spec:
                       - high
       containers:
         - name: searxng
-          image: searxng/searxng:2026.12.18-2396f9f9c
+          image: searxng/searxng:2026.12.19-d32e8c0b9
           imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 8080
