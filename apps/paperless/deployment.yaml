@@ -45,7 +45,7 @@ spec:
                       - medium
       containers:
         - name: paperless
-          image: ghcr.io/paperless-ngx/paperless-ngx:3.6.2
+          image: ghcr.io/paperless-ngx/paperless-ngx:3.6.3
           imagePullPolicy: IfNotPresent
           # Root filesystem left writable: s6-overlay writes to /run at startup.
           securityContext:
