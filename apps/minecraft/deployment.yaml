@@ -44,7 +44,7 @@ spec:
                       - high
       containers:
         - name: minecraft
-          image: itzg/minecraft-server:2026.12.0-java25
+          image: itzg/minecraft-server:2026.12.1-java25
           imagePullPolicy: IfNotPresent
           securityContext:
             allowPrivilegeEscalation: false
