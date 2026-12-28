@@ -71,7 +71,7 @@ spec:
               name: conf
       containers:
         - name: adguardhome
-          image: adguard/adguardhome:v1.0.2
+          image: adguard/adguardhome:v1.0.3
           securityContext:
             allowPrivilegeEscalation: false
             capabilities:
