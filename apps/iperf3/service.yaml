@@ -1,0 +1,27 @@
+# Own MetalLB IP rather than a Traefik entrypoint: proxying through Traefik
+# would measure Traefik, and UDP tests (iperf3 -u) need UDP end to end.
+# MetalLB picks the IP from homelab-pool and keeps it while the Service
+# exists; `kubectl -n iperf3 get svc iperf3` shows it.
+# Local keeps the client's source IP and skips the extra kube-proxy hop:
+# MetalLB announces the IP from the node running the pod.
+apiVersion: v1
+kind: Service
+metadata:
+  name: iperf3
+  namespace: iperf3
+  labels:
+    app.kubernetes.io/name: iperf3
+spec:
+  type: LoadBalancer
+  externalTrafficPolicy: Local
+  selector:
+    app.kubernetes.io/name: iperf3
+  ports:
+    - name: iperf3-tcp
+      port: 5201
+      targetPort: iperf3-tcp
+      protocol: TCP
+    - name: iperf3-udp
+      port: 5201
+      targetPort: iperf3-udp
+      protocol: UDP

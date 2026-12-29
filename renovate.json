@@ -138,6 +138,7 @@
         "corentinth/it-tools",
         "iib0011/omni-tools",
         "openspeedtest/latest",
+        "networkstatic/iperf3",
         "ghcr.io/henrywhitaker3/adguard-exporter",
         "ghcr.io/alex1989hu/kubelet-serving-cert-approver",
         "metrics-server",
