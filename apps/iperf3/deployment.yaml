@@ -66,15 +66,9 @@ spec:
             capabilities:
               drop:
                 - ALL
-          readinessProbe:
-            tcpSocket:
-              port: iperf3-tcp
-            periodSeconds: 30
-          livenessProbe:
-            tcpSocket:
-              port: iperf3-tcp
-            initialDelaySeconds: 10
-            periodSeconds: 60
+          # No probes: a TCP probe opens and drops a control connection, and
+          # iperf3 logs an error for each one. If iperf3 dies, the container
+          # exits and is restarted anyway.
           resources:
             requests:
               memory: "16Mi"
