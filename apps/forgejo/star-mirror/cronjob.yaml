@@ -1,0 +1,78 @@
+# Once a day, adds a Forgejo pull mirror for each newly starred GitHub repo.
+# Forgejo keeps the existing mirrors in sync by itself.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: star-mirror
+  namespace: forgejo
+spec:
+  schedule: "20 6 * * *"
+  timeZone: Europe/Madrid
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 2
+  jobTemplate:
+    spec:
+      # Whatever fails is tried again the next day.
+      backoffLimit: 0
+      activeDeadlineSeconds: 21600
+      template:
+        spec:
+          restartPolicy: Never
+          priorityClassName: homelab-low
+          automountServiceAccountToken: false
+          enableServiceLinks: false
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 1000
+            runAsGroup: 1000
+            seccompProfile:
+              type: RuntimeDefault
+          affinity:
+            nodeAffinity:
+              preferredDuringSchedulingIgnoredDuringExecution:
+                - weight: 100
+                  preference:
+                    matchExpressions:
+                      - key: homelab/performance
+                        operator: In
+                        values:
+                          - low
+          containers:
+            - name: star-mirror
+              image: docker.io/library/python:3.14.11-alpine
+              imagePullPolicy: IfNotPresent
+              command:
+                - python3
+                - /scripts/star-mirror.py
+              env:
+                - name: GITHUB_USER
+                  value: krate95
+                # In-cluster Service: the clones run in the Forgejo pod anyway.
+                - name: FORGEJO_URL
+                  value: http://forgejo.forgejo.svc.cluster.local:3000
+                - name: FORGEJO_TOKEN
+                  valueFrom:
+                    secretKeyRef:
+                      name: star-mirror
+                      key: token
+              resources:
+                requests:
+                  cpu: 10m
+                  memory: 32Mi
+                limits:
+                  memory: 128Mi
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop:
+                    - ALL
+              volumeMounts:
+                - name: scripts
+                  mountPath: /scripts
+                  readOnly: true
+          volumes:
+            - name: scripts
+              configMap:
+                name: star-mirror-script
