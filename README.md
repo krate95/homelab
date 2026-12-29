@@ -123,6 +123,7 @@ The `*-config` layers are split out because they use CRDs installed by the Helm 
 | [Dawarich](https://dawarich.app/) | Self-hosted location history, with PostGIS and a local Photon geocoder |
 | [IT-Tools](https://it-tools.tech/) / [Omni-Tools](https://github.com/iib0011/omni-tools) | Developer utilities |
 | [OpenSpeedTest](https://openspeedtest.com/) | LAN speed test |
+| [iperf3](https://software.es.net/iperf/) | Raw TCP/UDP throughput tests on port 5201, exposed on its own MetalLB IP so Traefik stays out of the measurement |
 | Libreta | Shared household finances; built by Forgejo CI and deployed by Flux image automation on every push to main |
 | [Norish](https://github.com/norish-recipes/norish) | Recipe manager with URL imports through a headless browser; Postgres on Longhorn, uploaded photos on the NAS's ext4 export |
 | [Immich](https://immich.app/) | Photo and video library with QuickSync transcoding on the Intel iGPU, and CPU machine learning (smart search, faces) on the high-tier node; Postgres on Longhorn, the library on the NAS's ext4 export |
