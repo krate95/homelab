@@ -87,7 +87,10 @@ def mirror(repo, me):
     ensure_owner(owner, me)
     print("mirroring " + repo["full_name"] + " (" + str(repo["size"] // 1024) + " MB)", flush=True)
     forgejo("POST", "/repos/migrate", {
-        "service": "github",
+        # Plain git, not "github": that one makes Forgejo call the GitHub API
+        # (repo info, topics) for every migration, and unauthenticated it gets
+        # 60 calls an hour, fewer than a first run over all the stars needs.
+        "service": "git",
         "clone_addr": repo["clone_url"],
         "repo_owner": owner,
         "repo_name": name,
