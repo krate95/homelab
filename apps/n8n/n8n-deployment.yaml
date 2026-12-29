@@ -96,7 +96,7 @@ spec:
               value: "false"
             - name: N8N_PORT
               value: "5678"
-          image: n8nio/n8n:3.7.4
+          image: n8nio/n8n:3.7.6
           imagePullPolicy: IfNotPresent
           name: n8n
           ports:
