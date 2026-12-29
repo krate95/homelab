@@ -129,6 +129,11 @@ spec:
   dependsOn:
     - name: infrastructure
     - name: metallb-config
+    - name: cluster-vars
+  postBuild:
+    substituteFrom:
+      - kind: Secret
+        name: cluster-vars
 ---
 apiVersion: kustomize.toolkit.fluxcd.io/v1
 kind: Kustomization
