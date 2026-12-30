@@ -55,7 +55,22 @@ spec:
             - name: EULA
               value: "TRUE"
             - name: TYPE
-              value: VANILLA
+              value: FABRIC
+            # Only mods that run on the server; client-only ones (Sodium, Iris...)
+            # live on each player's install. Every mod, dependencies included, is
+            # pinned and listed here so a restart never changes them by surprise.
+            # Inventory Management and Better Shulker Boxes are also required on
+            # the client, at the same version.
+            - name: MODRINTH_PROJECTS
+              value: |
+                fabric-api:0.170.0+26.3
+                cloth-config:26.3.172+fabric
+                lithium:mc26.3-0.26.6-fabric
+                clumps:26.3.2
+                inventory-management:2.0.3+26.3-fabric
+                better-shulker-boxes:1.6.5
+            - name: MODRINTH_DOWNLOAD_DEPENDENCIES
+              value: none
             # Pinned so a restart never upgrades the world by surprise.
             - name: VERSION
               value: "26.3"
